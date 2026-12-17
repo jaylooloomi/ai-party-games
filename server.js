@@ -5,6 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DECK, botPrompt, shuffledDeck } = require('./lib/game');
 const { generateImage } = require('./lib/images');
+const {classicPreviewEnabled}=require('./lib/classic-pacing');
 const { createParty } = require('./party/rooms');
 const { configuration, fetchReference, judgeImage, readLocalReference } = require('./lib/judge');
 
@@ -15,7 +16,9 @@ function int(value, fallback, min, max) {
 const PORT = int(process.env.PORT, 3000, 0, 65535);
 const PROMPT_SECONDS = int(process.env.PROMPT_SECONDS, 90, 1, 600);
 const JUDGE_SECONDS = int(process.env.JUDGE_SECONDS, 45, 1, 120);
-const GENERATE_SECONDS = int(process.env.GENERATE_SECONDS, 45, 1, 120);
+const CLASSIC_PREVIEW=classicPreviewEnabled();
+const LEGACY_PLAYER_LIMIT=CLASSIC_PREVIEW?2:12;
+const GENERATE_SECONDS = CLASSIC_PREVIEW?120:int(process.env.GENERATE_SECONDS,45,1,120);
 const MAX_ROOMS = int(process.env.MAX_ROOMS, 30, 1, 1000);
 const rooms = new Map();
 const id = () => crypto.randomBytes(12).toString('hex');
@@ -240,7 +243,7 @@ const server=http.createServer(async(req,res)=>{
     const body=await readBody(req);
     if(action==='join'){
       if(room.phase!=='lobby')return error(res,409,'遊戲已經開始，等下一局');
-      if(room.players.length>=12)return error(res,409,'房間已滿（最多 12 人）');
+      if(room.players.length>=LEGACY_PLAYER_LIMIT)return error(res,409,CLASSIC_PREVIEW?'免費試玩每房限 2 位玩家（含機器人）':'房間已滿（最多 12 人）');
       const p=newPlayer(body.name);room.players.push(p);broadcast(room);return sendJson(res,200,result(room,p));
     }
     const me=auth(room,body.token);
@@ -249,7 +252,7 @@ const server=http.createServer(async(req,res)=>{
     if(action==='add-bot'||action==='remove-bot'){
       if(!host||room.phase!=='lobby')return error(res,403,'只有房主能在大廳管理機器人');
       if(action==='add-bot'){
-        if(room.players.length>=12)return error(res,409,'房間已滿');
+        if(room.players.length>=LEGACY_PLAYER_LIMIT)return error(res,409,CLASSIC_PREVIEW?'免費試玩每房限 2 位玩家（含機器人）':'房間已滿');
         const names=['小P','阿提示','生圖俠','關鍵字王','像素君','夢境師'];
         room.players.push(newPlayer('🤖 '+names[room.players.filter(p=>p.bot).length%names.length],true));
       }else{const i=room.players.map(p=>p.bot).lastIndexOf(true);if(i>=0)room.players.splice(i,1);}
