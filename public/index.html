@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Clash｜看圖打 Prompt，生圖比接近</title>
+<style>
+  :root { --bg:#14101f; --card:#221a38; --accent:#ffb340; --accent2:#7c5cff; --text:#f5f1ff; --muted:#b8aedd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans TC",system-ui,sans-serif; background:radial-gradient(1200px 600px at 50% -10%,#35255e,var(--bg)); color:var(--text); min-height:100vh; }
+  .wrap { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { text-align:center; font-size:2rem; margin:18px 0 4px; }
+  h1 .clash { color:var(--accent); }
+  .sub { text-align:center; color:var(--muted); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid #3a2d63; border-radius:16px; padding:20px; margin:16px 0; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  label { display:block; margin:12px 0 6px; color:var(--muted); font-size:.9rem; }
+  input, select, textarea { width:100%; padding:12px; border-radius:10px; border:1px solid #4a3a7d; background:#171126; color:var(--text); font-size:1rem; }
+  textarea { min-height:96px; resize:vertical; }
+  button { cursor:pointer; border:0; border-radius:10px; padding:12px 18px; font-size:1rem; font-weight:700; background:var(--accent); color:#241300; }
+  button.secondary { background:var(--accent2); color:#fff; }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid #4a3a7d; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .row > * { flex:1; }
+  .code { font-size:2rem; letter-spacing:.35em; font-weight:900; color:var(--accent); text-align:center; }
+  .players { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { background:#171126; border:1px solid #4a3a7d; padding:8px 12px; border-radius:999px; }
+  .chip .dot { color:#57e389; } .chip.off { opacity:.45; } .chip.off .dot { color:#888; }
+  .target { width:100%; max-height:52vh; object-fit:contain; border-radius:14px; }
+  .timer { font-size:1.4rem; font-weight:900; color:var(--accent); text-align:center; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
+  .work { background:#171126; border:2px solid #4a3a7d; border-radius:14px; overflow:hidden; }
+  .work.winner { border-color:var(--accent); box-shadow:0 0 0 3px rgba(255,179,64,.35); }
+  .work img { width:100%; aspect-ratio:1; object-fit:contain; display:block; background:#0d0a18; }
+  .work .body { padding:12px; }
+  .work .prompt { color:var(--muted); font-size:.92rem; word-break:break-word; min-height:2.4em; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { padding:10px 8px; border-bottom:1px solid #3a2d63; text-align:left; }
+  .champion { text-align:center; font-size:1.6rem; padding:10px 0; }
+  .err { color:#ff7b7b; min-height:1.2em; }
+  .hint { color:var(--muted); font-size:.9rem; }
+  .vs { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:640px){ .vs{grid-template-columns:1fr;} }
+  .vs figure { margin:0; } .vs figcaption { text-align:center; color:var(--muted); margin-top:6px; }
+  .vs img { width:100%; aspect-ratio:1; object-fit:contain; border-radius:14px; }
+
+  body { background:radial-gradient(ellipse at 80% 0%,#322351 0%,transparent 46%),#100e1b; }
+  h1 {font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.06em}
+  .wrap{padding-top:32px}.card{background:#211b33;border-color:#44365d}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}
+  .status{font-size:.85rem;color:#c4b7ec}.progress{height:6px;background:#413650;border-radius:99px;overflow:hidden;margin:12px 0}
+  .progress > i{display:block;background:#ffb340;height:100%;transition:width .3s}
+  .home-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.home-grid .card{margin:0}
+  .home-grid h2{margin:0 0 10px}.hero{padding:18px 0 28px;text-align:center}
+  .hero h2{font-size:clamp(1.25rem,3vw,2rem);margin:8px 0}
+  .hero span{color:var(--accent)}.muted{color:var(--muted)}
+  .prompt-layout{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
+  .prompt-layout .target{max-height:56vh;background:#110e1a}
+  .work .body{display:grid;gap:8px}.work .body p{margin:0}
+  .work.selected{border-color:var(--accent)}
+  .empty-image{min-height:110px;display:grid;place-items:center;color:var(--muted);padding:14px;background:#171126;text-align:center}
+  .image-error{border:1px dashed #59486d;background:#171126;color:var(--muted);padding:18px;text-align:center;border-radius:12px}
+  .round-label{font-weight:800;color:var(--muted)}.timer.urgent{color:#ff7777}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #ffb340;outline-offset:2px}
+  .err{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(90vw,520px);z-index:3;background:#391e35;padding:12px 18px;border:1px solid #ff7b7b;border-radius:12px;box-shadow:0 8px 24px #0007}
+  .err:empty{display:none}.pill{padding:5px 10px;border:1px solid #66558a;border-radius:50px;font-size:.85rem}
+  @media(max-width:640px){.home-grid,.prompt-layout{grid-template-columns:1fr}.card{padding:16px}.wrap{padding-top:12px}.grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Prompt <span class="clash">Clash</span> 🎨⚔️</h1>
+  <p class="sub">一張圖，無限想像。用文字重現眼前的世界。</p><div id="connection" class="status" role="status"></div>
+  <div id="app"></div>
+  <p class="err" id="err" role="alert"></p>
+</div>
+<script>
+'use strict';
+const app=document.getElementById('app'), errBox=document.getElementById('err'), conn=document.getElementById('connection');
+let me=null,state=null,es=null,tick=null,errTimer=null,busy=false,clockOffset=0;
+let draft='',draftKey='',lastRenderKey='';
+try{me=JSON.parse(sessionStorage.getItem('prompt-clash-session')||'null')}catch{}
+if(!me?.token)me=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const host=()=>state?.hostId===me?.playerId;
+const myPlayer=()=>state?.players.find(p=>p.id===me?.playerId);
+const $=id=>document.getElementById(id);
+const roomPath=()=>'/api/rooms/'+encodeURIComponent(me.code);
+function showErr(e){errBox.textContent=e.message||String(e);clearTimeout(errTimer);errTimer=setTimeout(()=>errBox.textContent='',6500)}
+async function request(path,body){
+  const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(data.error||'連線失敗'),{status:r.status});return data;
+}
+async function action(action,extra={},button){
+  if(busy)return;busy=true;if(button)button.disabled=true;
+  try{await request(roomPath()+'/'+action,{token:me.token,round:state.round,...extra});}
+  catch(e){showErr(e)}
+  finally{busy=false;if(button&&button.isConnected)button.disabled=false}
+}
+function saveSession(d,name){
+  me={code:d.code,playerId:d.playerId,token:d.token,name};sessionStorage.setItem('prompt-clash-session',JSON.stringify(me));
+  history.replaceState(null,'','?room='+d.code);applyState(d.state);connect();
+}
+function applyState(next){
+  clockOffset=next.serverNow-Date.now();state=next;render();
+}
+function connect(){
+  es?.close();conn.textContent='正在連線…';
+  es=new EventSource(roomPath()+'/events?token='+encodeURIComponent(me.token));
+  es.onopen=()=>conn.textContent='● 已連線';
+  es.onmessage=e=>{conn.textContent='● 已連線';applyState(JSON.parse(e.data));};
+  es.onerror=async()=>{conn.textContent='連線中斷，正在重連…';try{await request(roomPath()+'/state?token='+encodeURIComponent(me.token));}catch(e){if([403,404].includes(e.status)){clearSession();showErr(e)}}};
+}
+function clearSession(){es?.close();es=null;me=null;state=null;draft='';draftKey='';lastRenderKey='';sessionStorage.removeItem('prompt-clash-session');history.replaceState(null,'',location.pathname);conn.textContent='';render();}
+function connectButton(id,fn){const el=$(id);if(el)el.onclick=()=>fn(el)}
+function image(url,alt,cls=''){return url?'<img class="'+cls+'" src="'+esc(url)+'" alt="'+esc(alt)+'" referrerpolicy="no-referrer">':'<div class="empty-image">本回合沒有生成圖</div>'}
+function installImageErrors(){app.querySelectorAll('img').forEach(el=>{const fail=()=>{const div=document.createElement('div');div.className='image-error';div.textContent=el.alt+'載入失敗';el.replaceWith(div)};el.addEventListener('error',fail,{once:true});if(el.complete&&!el.naturalWidth)fail()})}
+function renderHome(){
+  const code=new URLSearchParams(location.search).get('room')||'';
+  app.innerHTML='<div class="hero"><h2>看圖、寫 Prompt、<span>比創意</span></h2><p class="muted">2–12 位玩家 · 支援單人加機器人練習</p></div>'+
+  '<div class="card"><label for="name">你的暱稱</label><input id="name" maxlength="20" placeholder="輸入你的名字" autocomplete="nickname"></div>'+
+  '<div class="home-grid"><section class="card"><h2>建立房間</h2><label for="rounds">回合數</label><select id="rounds"><option>1</option><option selected>3</option><option>5</option><option>8</option><option>10</option></select><label for="mode">遊戲模式</label><select id="mode"><option value="image">AI 生圖對決</option><option value="practice">文字練習（不需生圖服務）</option></select><p class="hint">生圖失敗時，整個回合會改用匿名文字投票。</p><button id="create" style="width:100%">建立房間</button></section>'+
+  '<section class="card"><h2>加入好友</h2><label for="code">5 碼房間代碼</label><input id="code" maxlength="5" value="'+esc(code.toUpperCase())+'" placeholder="AB3K9" style="text-transform:uppercase"><p class="hint">向房主取得邀請代碼，加入後等待開局。</p><button id="join" class="secondary" style="width:100%">加入房間</button></section></div>'+
+  '<div class="card"><b>怎麼玩？</b><p class="hint">觀察原圖 → 限時描述 → 匿名比對 → 公布關鍵字與分數。每票 100 分，關鍵字最高 100 分。</p></div>';
+  const enter=async(create,btn)=>{if(busy)return;busy=true;btn.disabled=true;try{
+    const name=$('name').value.trim()||'玩家',code=$('code').value.trim().toUpperCase();
+    if(!create&&!/^[A-Z0-9]{5}$/.test(code))throw new Error('請輸入 5 碼房間代碼');
+    const d=await request(create?'/api/rooms':'/api/rooms/'+code+'/join',create?{name,rounds:Number($('rounds').value),mode:$('mode').value}:{name});saveSession(d,name);
+  }catch(e){showErr(e)}finally{busy=false;btn.disabled=false}};
+  connectButton('create',btn=>enter(true,btn));connectButton('join',btn=>enter(false,btn));
+}
+function playersHtml(){
+  return '<div class="players">'+state.players.map(p=>'<span class="chip '+(p.online?'':'off')+'"><span class="dot">●</span> '+esc(p.name)+(p.id===state.hostId?' 👑':'')+(p.id===me.playerId?'（你）':'')+' · '+p.score+' 分'+(state.phase==='prompt'&&p.submitted?' ✓':state.phase==='vote'&&p.voted?' ✓':'')+'</span>').join('')+'</div>';
+}
+function leaderboard(){
+  return '<div class="card"><h3>排行榜</h3><table><thead><tr><th>排名</th><th>玩家</th><th>勝場</th><th>分數</th></tr></thead><tbody>'+[...state.players].sort((a,b)=>b.score-a.score).map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(p.name)+'</td><td>'+p.wins+'</td><td><b>'+p.score+'</b></td></tr>').join('')+'</tbody></table></div>';
+}
+function render(){
+  clearInterval(tick);
+  if(!state)return renderHome();
+  const phase=state.phase, key=state.code+':'+state.round+':'+phase;
+  const previous=$('prompt');
+  const focused=previous&&document.activeElement===previous;
+  const selection=focused?[previous.selectionStart,previous.selectionEnd]:null;
+  if(previous&&lastRenderKey===key)draft=previous.value;
+  if(draftKey!==key){draftKey=key;draft=''}
+  lastRenderKey=key;
+  const humans=state.players.filter(p=>!p.bot&&!p.left);
+  const submitted=humans.filter(p=>p.submitted).length,voted=humans.filter(p=>p.voted).length;
+  const bar='<div class="top"><span class="round-label">房間 '+esc(state.code)+' · '+(phase==='lobby'?'大廳':'第 '+state.round+' / '+state.roundsTotal+' 回合')+'</span><button class="ghost" id="leave">離開房間</button></div>';
+  const timer='<div class="timer" id="timer"></div>';
+  let html=bar;
+  if(phase==='lobby'){
+    html+='<div class="card"><p class="hint" style="text-align:center">邀請好友加入遊戲</p><div class="code">'+esc(state.code)+'</div><div class="row"><button id="copy" class="ghost">複製邀請連結</button>'+(host()?'<button id="bot" class="secondary">＋ 機器人</button><button id="remove" class="ghost" '+(!state.players.some(p=>p.bot)?'disabled':'')+'>－ 機器人</button>':'')+'</div><p class="hint">'+state.roundsTotal+' 回合 · '+state.players.length+'/12 人 · '+(state.mode==='image'?'AI 生圖':'文字練習')+'</p>'+playersHtml()+'<p></p>'+(host()?'<button id="start" style="width:100%" '+(state.players.length<2?'disabled':'')+'>開始遊戲</button>':'<p class="hint">等待房主開始…</p>')+'</div>';
+  }else if(phase==='prompt'){
+    html+='<div class="card">'+timer+'<div class="progress"><i style="width:'+submitted/humans.length*100+'%"></i></div><p class="hint">'+submitted+'/'+humans.length+' 位玩家已送出</p><div class="prompt-layout"><div>'+image(state.scene.image,'原圖','target')+'</div><div><h2>重現這張圖</h2><p class="hint">描述主體、背景、光線、構圖與風格。中英文都可以。</p>'+(myPlayer()?.submitted?'<p>✓ 已送出，等待其他玩家</p>':'<label for="prompt">你的 Prompt</label><textarea id="prompt" maxlength="500" rows="6" placeholder="描述你看見的畫面…">'+esc(draft)+'</textarea><p class="hint" id="count">'+draft.length+'/500 字</p><button id="submit" style="width:100%">送出 Prompt</button>')+'</div></div></div><div class="card">'+playersHtml()+'</div>';
+  }else if(phase==='generating'){
+    const g=state.generation;
+    html+='<div class="card">'+timer+'<h2>正在生成作品</h2><p class="hint">'+g.done+' / '+g.total+' 已處理 · 等全部完成後開始投票</p><div class="progress"><i style="width:'+g.done/Math.max(1,g.total)*100+'%"></i></div>'+image(state.scene.image,'原圖','target')+'</div>';
+  }else if(phase==='vote'){
+    html+='<div class="card">'+timer+'<h2>哪個作品最接近原圖？</h2><p class="hint">'+(state.roundMode==='practice'?(state.mode==='image'?'生圖未全部成功，本回合改為文字投票。':'文字練習：比對匿名 Prompt。'):'匿名投票，投票後不可更改。')+' · '+voted+'/'+humans.length+' 人已投</p>'+image(state.scene.image,'原圖','target')+'</div><div class="grid">'+state.submissions.map(s=>'<article class="work '+(state.myVote===s.entryId?'selected':'')+'">'+(state.roundMode==='image'?image(s.imageUrl,'作品生成圖'):'')+'<div class="body"><b>'+esc(s.label)+'</b>'+(state.roundMode==='practice'?'<p class="prompt">'+esc(s.prompt||'未提交')+'</p>':'')+'<button class="'+(state.myVote===s.entryId?'':'secondary')+'" data-vote="'+esc(s.entryId)+'" '+(s.own||!s.eligible||state.myVote?'disabled':'')+'>'+(s.own?'你的作品':state.myVote===s.entryId?'✓ 已投給此作品':!s.eligible?'未提交':'投給此作品')+'</button></div></article>').join('')+'</div>';
+  }else if(phase==='scored'||phase==='finished'){
+    if(phase==='finished')html+='<div class="card champion">🏆 '+(state.champions.length>1?'並列冠軍':'冠軍')+'：'+state.champions.map(p=>esc(p.name)).join('、')+' · '+state.champions[0].score+' 分</div>';
+    html+='<div class="card"><h2>第 '+state.round+' 回合結果 · '+esc(state.scene.title)+'</h2>'+image(state.scene.image,'原圖','target')+'<p class="hint">隱藏關鍵字：'+state.scene.keywords.map(esc).join('、')+'</p></div><div class="grid">'+state.results.map(r=>'<article class="work '+(r.winner?'winner':'')+'">'+(r.imageUrl?image(r.imageUrl,'生成圖'):'')+'<div class="body"><b>'+(r.winner?'👑 ':'')+esc(r.name)+' · +'+r.roundPoints+' 分</b><p class="prompt">'+esc(r.prompt||'未提交')+'</p><p class="hint">關鍵字 '+r.promptScore+' 分（'+r.hits.map(esc).join('、')+'）<br>投票 '+r.votes+' × 100 分</p></div></article>').join('')+'</div>'+leaderboard()+'<div class="card">'+(host()?'<button style="width:100%" id="'+(phase==='finished'?'reset':'next')+'">'+(phase==='finished'?'回到大廳再玩一局':'下一回合')+'</button>':'<p class="hint">等待房主繼續…</p>')+'</div>';
+  }
+  app.innerHTML=html;installImageErrors();
+  if(selection&&$('prompt')){$('prompt').focus();$('prompt').setSelectionRange(...selection)}
+  if($('prompt'))$('prompt').oninput=()=>{draft=$('prompt').value;$('count').textContent=draft.length+'/500 字'};
+  connectButton('copy',async()=>{const url=location.origin+'/?room='+state.code;try{await navigator.clipboard.writeText(url);$('copy').textContent='✓ 已複製'}catch{window.prompt('複製邀請連結',url)}});
+  for(const [id,a] of [['bot','add-bot'],['remove','remove-bot'],['start','start'],['next','next'],['reset','reset']])connectButton(id,b=>action(a,{},b));
+  connectButton('submit',b=>{const prompt=$('prompt').value.trim();if(!prompt)return showErr(new Error('先寫一點 Prompt 吧'));action('submit',{prompt},b)});
+  app.querySelectorAll('[data-vote]').forEach(b=>b.onclick=()=>action('vote',{entryId:b.dataset.vote},b));
+  connectButton('leave',async()=>{if(!['lobby','finished'].includes(state.phase)){if(!confirm('本局仍在進行，確定離開？'))return;}
+    try{await request(roomPath()+'/leave',{token:me.token});clearSession()}catch(e){showErr(e)}});
+  if($('timer')&&state.deadline){const update=()=>{const remaining=Math.max(0,Math.ceil((state.deadline-Date.now()-clockOffset)/1000));$('timer').textContent=remaining+' 秒';$('timer').classList.toggle('urgent',remaining<=10)};update();tick=setInterval(update,250)}
+}
+(async()=>{const requested=new URLSearchParams(location.search).get('room');if(me&&(!requested||requested.toUpperCase()===me.code)){
+try{applyState(await request(roomPath()+'/state?token='+encodeURIComponent(me.token)));connect()}catch(e){clearSession();showErr(e)}
+}else{me=null;renderHome()}})();
+</script>
+</body>
+</html>
