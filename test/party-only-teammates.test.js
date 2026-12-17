@@ -10,7 +10,7 @@ const draw=(data,id='a')=>game.submit(data,{playerId:id,input:{hint:'週末真�
 const guess=(data,id,value)=>game.submit(data,{playerId:id,input:{guess:value}});
 const judge=async(data,makeGuess)=>game.advance(data,{ai:makeGuess});
 test('minimum players and per-role privacy are enforced, with an explicit stage',()=>{
-  assert.throws(()=>game.start(game.create(),{players:players.slice(0,1)}),{status:400});
+  assert.throws(()=>game.start(game.create(),{players:[]}),{status:400});
   const data=setup();
   assert.equal(view(data,'a').stage,'drawing:1');
   assert.ok(view(data,'a').heading.includes(data.current.target));
@@ -71,4 +71,30 @@ test('three non-repeating rounds rotate the artist and finish exactly once',asyn
   }
   assert.equal(targets.size,3);assert.equal(data.score,6);assert.equal(view(data,'a').finished,true);
   await assert.rejects(judge(data,async()=>{}),{status:409});
+});
+
+test('solo is a three-round guessing puzzle with symmetric aliases and no AI claim',async()=>{
+  const one=players.slice(0,1), data=game.create();
+  game.start(data,{players:one});
+  let modelCalls=0;
+  const ai=async()=>{modelCalls++;return {guess:'不可叫用'};};
+  for(let round=1;round<=3;round++){
+    const before=game.view(data,{players:one,playerId:'a'});
+    assert.equal(before.mode,'solo');assert.equal(before.stage,'guessing:'+round);
+    assert.equal(before.canSubmit,true);
+    assert.equal(before.canAdvance,undefined);
+    assert.equal(JSON.stringify(before).includes(data.current.target),false);
+    assert.match(before.cards[0].title,/預設題庫/);
+    await assert.rejects(judge(data,ai),{status:409});
+    const value=round===1?data.deck[0][1]+'！':round===2?'答錯':data.current.target;
+    guess(data,'a',value);
+    assert.equal(data.current.outcome.points,round===2?0:1);
+    const after=game.view(data,{players:one,playerId:'a'});
+    assert.equal(after.stage,'reveal:'+round);assert.equal(after.heading,'答案：'+data.current.target);
+    assert.equal(after.cards.some(x=>x.title==='AI 的答案'),false);
+    assert.throws(()=>guess(data,'a',value),{status:409});
+    await judge(data,ai);
+  }
+  assert.equal(modelCalls,0);assert.equal(data.score,2);
+  assert.equal(data.scored,3);assert.equal(game.view(data,{players:one,playerId:'a'}).finished,true);
 });

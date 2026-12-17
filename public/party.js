@@ -74,8 +74,11 @@ function render(){
   q('entry').hidden=true;q('room').hidden=false;q('title').textContent=state.title;
   const info=q('lobby');info.replaceChildren(node('strong','房間代號 '+state.code),node('p',state.players.map(x=>x.name+(x.host?'（主持人）':'')).join('、')));
   const share=location.origin+location.pathname+'?room='+state.code;
-  info.append(button('複製邀請連結',async()=>{try{await navigator.clipboard.writeText(share);q('connection').textContent='邀請連結已複製';}catch{const link=node('a','開啟邀請頁');link.href=share;info.append(' ',link);}}),document.createTextNode(' '),button('回首頁／離開',()=>{reset();location.href='/';}));
+  info.append(button('複製邀請連結',async()=>{try{await navigator.clipboard.writeText(share);q('connection').textContent='邀請連結已複製';}catch{const copy=node('input');copy.readOnly=true;copy.value=share;copy.setAttribute('aria-label','可手動複製的邀請連結');info.append(copy);copy.focus();copy.select();q('connection').textContent='可長按複製網址，或請朋友輸入五碼房間代號';}}),document.createTextNode(' '),button('回首頁／離開',()=>{reset();location.href='/';}));
   const g=state.game; const locked=state.busy||lock;
+  q('support-id').textContent='診斷編號 '+(state.trace||'尚未建立');
+  const eventNames={'room-created':'開房','player-joined':'玩家加入','action-ok':'操作完成','action-stale':'拒絕舊操作','action-rejected':'操作未完成','ai-start':'請求 AI','ai-ok':'AI 回覆','ai-failed':'AI 未完成','deadline':'到時收卷','deadline-error':'到時未能收卷'};
+  q('support-log').textContent=(state.log||[]).map(x=>new Date(x.at).toLocaleTimeString()+' '+(eventNames[x.event]||x.event)+' · '+x.phase+(x.action?' · '+x.action:'')+(x.operation?' · '+x.operation:'')+(x.status?' · '+x.status:'')+(typeof x.ms==='number'?' · '+x.ms+' ms':'')).join('\n');
   q('heading').textContent=g.heading||state.title;
   q('detail').textContent=typeof g.detail==='string'?g.detail:'';
   q('cards').replaceChildren(...(g.cards||[]).map(c=>{

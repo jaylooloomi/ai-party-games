@@ -24,6 +24,8 @@ test('gallery links all four; legacy rooted invite and entry remain available',a
   assert.ok(root.includes('href="'+href+'"'));assert.equal((await fetch(base+href)).status,200);
  }
  assert.match(await (await fetch(base+'/?room=ABCDE')).text(),/id="app"/);
+ assert.equal((await fetch(base+'/arcade-art/01.webp')).headers.get('content-type'),'image/webp');
+ assert.equal((await fetch(base+'/prompt-clash-assets/taipei-after-rain.jpg')).headers.get('content-type'),'image/jpeg');
  assert.equal((await fetch(base+'/party.js')).status,200);
  const research=await (await fetch(base+'/party-research')).text();assert.match(research,/24 款/);assert.match(research,/90 分以上/);
 });
@@ -94,4 +96,15 @@ test('craft competition reveals both paths only at finish and awards fewer steps
  const done=(await state(a)).game;assert.equal(done.finished,true);
  assert.match(done.detail,quick.length===2?/A 隊在第 2 步/:/並列/);
  assert.equal(done.cards.length,2);
+});
+test('all three new games can open and advance with one player, with trace logs and no token in logs',async()=>{
+ for(const slug of ['only-teammates','disaster-press','craft-relay']){
+   const b=(await post('/api/party/'+slug,{name:'單人測試'})).json;
+   const result=await post('/api/party/'+slug+'/'+b.code+'/start',{token:b.token,stage:0});
+   assert.equal(result.status,200);
+   assert.equal(result.json.minPlayers,1);
+   assert.match(result.json.trace,/^[a-f0-9]{10}$/);
+   assert.ok(result.json.log.some(e=>e.event==='action-ok'));
+   assert.ok(!JSON.stringify(result.json.log).includes(b.token));
+ }
 });

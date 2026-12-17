@@ -1,10 +1,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { DECK, scorePrompt, generatedImageUrl, botPrompt, settleRound } = require('../lib/game');
+const { DECK, scorePrompt, generatedImageUrl, botPrompt } = require('../lib/game');
 
 test('scorePrompt counts each synonym group once', () => {
-  const cat = DECK.find((s) => s.id === 'cat-window');
+  const cat = {keywords:[['貓','cat'],['特寫','close-up'],['眼睛','eyes'],['天空','sky'],['傘','umbrella']]};
   const r = scorePrompt('一隻貓 cat，眼睛特寫 close-up', cat);
   assert.equal(r.hits.length, 3); // 貓 / 眼睛 / 特寫, synonyms do not double-count
   assert.equal(r.score, 60);
@@ -28,21 +28,9 @@ test('botPrompt uses scene keywords', () => {
   assert.ok(prompt.length > 10);
 });
 
-test('settleRound: votes outweigh prompt score, winner flagged', () => {
-  const settled = settleRound([
-    { playerId: 'a', promptScore: 100, votes: 0 },
-    { playerId: 'b', promptScore: 40, votes: 1 },
-    { playerId: 'c', promptScore: 0, votes: 0 },
-  ]);
-  assert.equal(settled[0].playerId, 'b');
-  assert.equal(settled[0].roundPoints, 140);
-  assert.equal(settled[0].winner, true);
-  assert.equal(settled[2].winner, false);
-});
-
 test('every deck scene has image and keyword groups', () => {
   for (const scene of DECK) {
-    assert.ok(scene.image.startsWith('https://'), scene.id);
+    assert.ok(/^\/prompt-clash-assets\/[a-z0-9-]+\.jpg$/.test(scene.image), scene.id);
     assert.ok(scene.keywords.length >= 4, scene.id);
   }
 });

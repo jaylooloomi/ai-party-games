@@ -1,7 +1,17 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prompt Clash | AI 團康遊戲館</title><link rel="stylesheet" href="/party.css"></head>
-<body><main><header><p class="eyebrow">PROMPT CLASH / PARTY GALLERY</p><h1>AI 團康遊戲館</h1><p>同一個房間，一起猜、畫、創造。選一款開局，把連結傳給你的隊友。</p></header><section class="grid">
-<a class="tile" href="/prompt-clash"><span>01 · 生圖對決</span><h2>Prompt Clash</h2><p>看原圖、寫 Prompt，再比哪一張 AI 作品最接近。</p><b>開啟原版遊戲 →</b></a>
-<a class="tile" href="/party/only-teammates"><span>02 · 人機猜圖</span><h2>只有隊友懂</h2><p>畫一張圖，讓隊友猜中，卻讓 AI 猜錯。</p><b>進入大廳 →</b></a>
-<a class="tile" href="/party/disaster-press"><span>03 · 找出 AI</span><h2>AI 災難記者會</h2><p>寫最荒謬的應變方案，在揭曉前找出 AI 記者。</p><b>進入大廳 →</b></a>
-<a class="tile" href="/party/craft-relay"><span>04 · 團隊接力</span><h2>造物接力</h2><p>兩隊用同樣材料，三步內造出指定的怪東西。比步數，不比網速。</p><b>進入大廳 →</b></a>
-</section><p><a class="back" href="/party-research">查看 24 款標竿評分與 90 分以上玩法拆解 →</a></p></main></body></html>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100b1f"><title>AI 遊戲局｜選一局好玩的</title><link rel="stylesheet" href="/party.css"><link rel="stylesheet" href="/gallery.css"></head>
+<body class="arcade"><main class="arcade-shell">
+<header class="arcade-head"><span class="brand-chip" aria-hidden="true">✦</span><div><p class="arcade-kicker">PROMPT CLASH · ARCADE</p><h1>AI 遊戲局</h1></div><a href="/party-research" class="research-link">玩法研究 ↗</a></header>
+<section class="arcade-picker" aria-label="選擇四款遊戲" aria-roledescription="輪播">
+<div class="arcade-console"><p>選一款，開一局</p><span id="arcade-count" aria-live="off">01 / 04</span></div>
+<div class="arcade-deck" id="arcade-deck" tabindex="0" aria-label="用左右方向鍵或滑動選遊戲">
+<button type="button" class="arcade-card art-01" data-card="0" aria-label="01 生圖對決" aria-pressed="true"><img src="/arcade-art/01.webp" alt="" draggable="false"><span>01</span><b>生圖對決</b></button>
+<button type="button" class="arcade-card art-02" data-card="1" aria-label="02 只有隊友懂" aria-pressed="false"><img src="/arcade-art/02.webp" alt="" draggable="false"><span>02</span><b>只有隊友懂</b></button>
+<button type="button" class="arcade-card art-03" data-card="2" aria-label="03 AI 災難記者會" aria-pressed="false"><img src="/arcade-art/03.webp" alt="" draggable="false"><span>03</span><b>AI 災難記者會</b></button>
+<button type="button" class="arcade-card art-04" data-card="3" aria-label="04 造物接力" aria-pressed="false"><img src="/arcade-art/04.webp" alt="" draggable="false"><span>04</span><b>造物接力</b></button>
+</div>
+<nav class="arcade-controls" aria-label="選擇遊戲"><button id="arcade-prev" aria-label="上一款" type="button">←</button><div id="arcade-dots">
+<button type="button" data-dot="0" aria-label="選擇生圖對決" aria-pressed="true"></button><button type="button" data-dot="1" aria-label="選擇只有隊友懂" aria-pressed="false"></button><button type="button" data-dot="2" aria-label="選擇 AI 災難記者會" aria-pressed="false"></button><button type="button" data-dot="3" aria-label="選擇造物接力" aria-pressed="false"></button></div><button id="arcade-next" aria-label="下一款" type="button">→</button></nav>
+<div class="arcade-selection" aria-live="polite"><p id="arcade-tag" class="arcade-kicker">01 · 看圖與提示詞</p><h2 id="arcade-title">生圖對決</h2><p id="arcade-description">看同一張圖，各自寫提示詞重現它，最後交給 AI 比對評分。</p></div>
+<a class="arcade-start" id="arcade-start" href="/prompt-clash">開始遊戲 <span aria-hidden="true">↗</span></a><p class="arcade-note">左右滑動切換遊戲 · 可直接點選旁邊的卡片</p>
+<noscript><nav><a href="/prompt-clash">生圖對決</a> · <a href="/party/only-teammates">只有隊友懂</a> · <a href="/party/disaster-press">AI 災難記者會</a> · <a href="/party/craft-relay">造物接力</a></nav></noscript>
+</section></main><script src="/gallery.js" defer></script></body></html>

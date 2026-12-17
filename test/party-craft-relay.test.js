@@ -5,7 +5,7 @@ const C=require('../party/games/craft-relay');
 const players=['a','b','c','d'].map(id=>({id,name:id}));
 const game=(i,n=4)=>{const g=C.create({packIndex:i});C.start(g,{players:players.slice(0,n)});return g};
 const act=(g,id,a,b)=>C.submit(g,{playerId:id,input:{a,b}});
-test('every pack solvable in exactly 3 steps; fair simultaneous ties and alternating members',()=>{
+test('every pack has a three-step solution; fair simultaneous ties and alternating members',()=>{
  for(let i=0;i<C.Packs.length;i++){
   const g=game(i), p=C.Packs[i];
   const plan=p.pairs.slice(0,3);
@@ -48,4 +48,56 @@ test('one solved team wins against incomplete, unchanged if provider absent',()=
  }
  assert.match(C.view(g,{playerId:'a',players}).detail,/A 隊.*獲勝/);
  assert.equal(g.teams[1].solved,null);
+});
+
+test('single player plays each step immediately, no timer, no computer or host advance',()=>{
+ const g=game(0,1);
+ assert.equal(C.minPlayers,1);
+ assert.equal(g.teams.length,1);
+ const v=C.view(g,{playerId:'a',players:players.slice(0,1)});
+ assert.match(v.detail,/單人練習（不限時）/);
+ assert.equal(v.canSubmit,true);
+ assert.equal(v.canAdvance,false);
+ assert.throws(()=>C.advance(g),{status:409});
+ assert.throws(()=>act(g,'a','珍珠','珍珠'),{status:400});
+ assert.equal(g.round,1);
+ act(g,'a','紅茶','黑糖珍珠');
+ assert.equal(g.round,2);
+ act(g,'a','投影片','黑糖奶茶');
+ const result=C.view(g,{playerId:'a',players:players.slice(0,1)});
+ assert.equal(result.finished,true);
+ assert.match(result.detail,/第 2 步達標，2 分/);
+ assert.match(result.cards[0].body,/黑糖奶茶/);
+ assert.doesNotMatch(JSON.stringify(result),/獲勝|B 隊/);
+ assert.throws(()=>act(g,'a','投影片','黑糖奶茶'),{status:409});
+});
+test('single player earns 1 point on step 3 and 0 if all three steps fail',()=>{
+ const solved=game(1,1);
+ for(const [a,b] of C.Packs[1].pairs.slice(0,3))act(solved,'a',a,b);
+ assert.match(C.view(solved,{playerId:'a',players}).detail,/第 3 步達標，1 分/);
+ const bad=game(1,1);
+ for(let i=0;i<3;i++)act(bad,'a','白飯','海苔');
+ const result=C.view(bad,{playerId:'a',players});
+ assert.equal(result.finished,true);
+ assert.match(result.detail,/未達標，0 分/);
+});
+test('alternate two-step path wins in multiplayer even if the other team submits first',()=>{
+ const g=game(0,2);
+ act(g,'b','紅茶','珍珠');act(g,'a','黑糖珍珠','紅茶');
+ act(g,'b','投影片','電池');act(g,'a','黑糖奶茶','投影片');
+ assert.equal(g.phase,'crafting');
+ assert.equal(g.round,3);
+ act(g,'b','珍珠奶茶','簡報機');
+ const result=C.view(g,{playerId:'a',players});
+ assert.match(result.detail,/A 隊在第 2 步達標，獲勝/);
+ assert.match(result.cards[1].body,/第 3 步達標/);
+});
+test('both teams using alternate two-step path tie independent of submission order',()=>{
+ const g=game(0,2);
+ act(g,'a','黑糖珍珠','紅茶');act(g,'b','紅茶','黑糖珍珠');
+ act(g,'b','投影片','黑糖奶茶');act(g,'a','黑糖奶茶','投影片');
+ const result=C.view(g,{playerId:'a',players});
+ assert.equal(result.finished,true);
+ assert.match(result.detail,/並列/);
+ assert.ok(result.cards.every(c=>/第 2 步達標/.test(c.body)));
 });

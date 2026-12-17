@@ -1,7 +1,7 @@
 'use strict';
 const {randomInt}=require('node:crypto');
 const title='只有隊友懂';
-const minPlayers=2;
+const minPlayers=1;
 const TOTAL=3;
 const PNG_PREFIX='data:image/png;base64,';
 const PNG_SIG=Buffer.from([137,80,78,71,13,10,26,10]);
@@ -22,6 +22,21 @@ const DECK=[
   ['吃火鍋','煮火鍋','火鍋','hot pot'],
   ['捷運坐過站','捷運搭過站','坐過站','搭過站']
 ];
+// A scripted teammate for solo practice, labelled as such in the public view.
+const SOLO_CLUES=new Map([
+  ['星期一早上',['⏰ ☕ 💻','假期結束']],
+  ['珍珠奶茶',['🧋','咬得到料']],
+  ['颱風假',['🌀 🚫 🏢','不用上班']],
+  ['等電梯',['🏢 ⬆️ ⬇️ 🧍','還沒到樓']],
+  ['忘帶鑰匙',['🚪 🤦 🎒','門開不了']],
+  ['下班打卡',['🕔 📇 🚶','確認離場']],
+  ['排隊買早餐',['🌅 🧍 🧍 🍳','早起候餐']],
+  ['停電',['🏠 🔌 🚫 💡','突然全黑']],
+  ['雨傘開花',['🌬️ ☂️ ↷','骨架外翻']],
+  ['找不到遙控器',['📺 🛋️ 🔍','不能轉台']],
+  ['吃火鍋',['🥬 🥩 🍲 🥢','大家圍煮']],
+  ['捷運坐過站',['🚇 📍 ➡️ 😵','要往回搭']]
+]);
 const normalize=value=>value.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]/gu,'');
 function fail(status,message){throw Object.assign(new Error(message),{status});}
 function answer(value,label,max){
@@ -49,17 +64,21 @@ function shuffle(){
   for(let i=deck.length-1;i>0;i--){const j=randomInt(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];}
   return deck.slice(0,TOTAL);
 }
-function create(){return {phase:'lobby',round:0,deck:[],roster:[],score:0,scored:0,current:null,history:[]};}
+function create(){return {phase:'lobby',round:0,deck:[],roster:[],solo:false,score:0,scored:0,current:null,history:[]};}
 function begin(data){
   data.round++;
   data.current={artistId:data.roster[(data.round-1)%data.roster.length],target:data.deck[data.round-1][0],
     accepted:data.deck[data.round-1].map(normalize),drawing:null,hint:null,guesses:new Map(),outcome:null};
-  data.phase='drawing';
+  if(data.solo){
+    const [pictogram,hint]=SOLO_CLUES.get(data.current.target);
+    data.current.artistId=null;data.current.pictogram=pictogram;data.current.hint=hint;
+    data.phase='guessing';
+  }else data.phase='drawing';
 }
 function start(data,{players}){
   if(data.phase!=='lobby')fail(409,'遊戲已經開始。');
-  if(players.length<minPlayers)fail(400,'最少需要 2 位玩家。');
-  data.roster=players.map(p=>p.id);
+  if(players.length<minPlayers)fail(400,'最少需要 1 位玩家。');
+  data.roster=players.map(p=>p.id);data.solo=players.length===1;
   data.deck=shuffle();begin(data);
 }
 function submit(data,{playerId,input}){
@@ -75,6 +94,12 @@ function submit(data,{playerId,input}){
     current.hint=hint;data.phase='guessing';return;
   }
   if(data.phase==='guessing'){
+    if(data.solo){
+      const value=answer(input.guess,'答案',40);
+      current.guesses.set(playerId,value);
+      const right=current.accepted.includes(normalize(value));
+      reveal(data,{points:right?1:0,reason:right?'你猜中了，加 1 分。':'這次沒猜中，得 0 分。'});return;
+    }
     if(playerId===current.artistId)fail(403,'畫手不能猜自己的題目。');
     if(current.guesses.has(playerId))fail(409,'你已經答過這一輪。');
     current.guesses.set(playerId,answer(input.guess,'答案',40));return;
@@ -93,6 +118,7 @@ async function advance(data,{ai}){
     reveal(data,{points:null,reason:'畫手沒有送出線索，這輪不計分。'});return;
   }
   if(data.phase==='guessing'){
+    if(data.solo)fail(409,'請先提交你的猜測。');
     if(!current.guesses.size){
       reveal(data,{points:null,reason:'沒有隊友作答，這輪不計分。'});return;
     }
@@ -119,17 +145,25 @@ async function advance(data,{ai}){
 const field=(name,label,max)=>({name,label,type:'text',max});
 function view(data,{players,playerId}){
   const {phase,round,current,score,scored}=data;
-  const info={phase,round,stage:phase+':'+round};
+  const info={phase,round,stage:phase+':'+round,mode:phase==='lobby'?null:data.solo?'solo':'team'};
   const name=id=>players.find(p=>p.id===id)?.name||'玩家';
   const card=(title,body,image)=>({...{title,body},...(image?{image}:{})});
   const progress='第 '+round+'／'+TOTAL+' 輪｜累積 '+score+' 分';
-  if(phase==='lobby')return {...info,heading:title,detail:'同隊挑戰 AI，最低 2 位玩家、共 3 輪。'};
-  if(phase==='finished')return {...info,heading:'三輪挑戰結束',detail:'全隊累積 '+score+' 分（'+scored+'／'+TOTAL+' 輪計分）',
+  if(phase==='lobby')return {...info,heading:title,detail:'單人猜預先編好的圖像線索；多人同隊挑戰 AI。每局 3 輪。'};
+  if(phase==='finished')return {...info,heading:'三輪挑戰結束',detail:(data.solo?'你':'全隊')+'累積 '+score+' 分（'+scored+'／'+TOTAL+' 輪計分）',
     cards:data.history.map(r=>card('第 '+r.round+' 輪｜'+r.target,r.points===null?'未計分':r.points+' 分')),finished:true};
   const artist=playerId===current.artistId;
   if(phase==='drawing')return {...info,heading:artist?'只有你看得到這題：'+current.target:'等待畫手 '+name(current.artistId),
     detail:progress+(artist?'。畫一張圖，加最多 4 字提示；不要寫出答案。':'。題目暫時不公開。'),
     canSubmit:artist,canAdvance:true,...(artist?{fields:[{name:'image',label:'畫圖',type:'drawing'},field('hint','4 字以內提示',4)]}:{})};
+  if(data.solo){
+    const clue=card('電腦隊友（預設題庫）',current.pictogram+'｜提示：'+current.hint);
+    if(phase==='guessing')return {...info,heading:'猜猜電腦隊友出了什麼題',detail:progress+'。這是單人題庫，不使用 AI 判讀。',
+      cards:[clue],canSubmit:data.roster.includes(playerId),fields:[field('guess','猜這一題的答案',40)]};
+    const value=current.guesses.get(data.roster[0]);
+    return {...info,heading:'答案：'+current.target,detail:current.outcome.reason+' '+progress,
+      cards:[clue,card('你的答案',value)],canAdvance:true};
+  }
   const clue=card('同一張圖、同一句提示',current.hint,current.drawing);
   if(phase==='guessing'){
     const mayGuess=!artist&&data.roster.includes(playerId)&&!current.guesses.has(playerId);

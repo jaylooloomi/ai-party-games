@@ -1,0 +1,16 @@
+{
+  "name": "prompt-clash-local-visual-judge",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Optional local DINOv2 visual similarity sidecar for Prompt Clash",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "onnxruntime-node": "1.23.2",
+    "sharp": "0.34.5"
+  }
+}
