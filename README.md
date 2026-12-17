@@ -89,3 +89,5 @@ GitHub Pages 僅支援靜態網站，不能直接執行本專案的 Node.js 多�
 ### 選用本機視覺相似度（免 API 金鑰）
 
 [本機評審部署說明](tools/visual-judge/README.md)。本機模式顯示實際模型的相似度指數，不是還原百分比，不會冒充主體等四項文字評語。模型只做評分；生圖供應商仍需獨立設定。
+
+**新生成的 Pollinations 接法：**在部署環境設定 `POLLINATIONS_API_KEY`，可加 `POLLINATIONS_IMAGE_MODEL`。只把 Authorization header 給官方 `https://gen.pollinations.ai/image/…`，不在瀏覽器或網址暴露，不應把密鑰貼入聊天室或提交。舊匿名入口不保證能產生新圖；遇到 HTTP 402 會記錄並留存已生成的作品，不計分、不購買額度。也可以指定已授權的 `IMAGE_URL_TEMPLATE`。
