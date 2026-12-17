@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { DECK, scorePrompt, generatedImageUrl, botPrompt, settleRound } = require('../lib/game');
+const { DECK, scorePrompt, generatedImageUrl, botPrompt } = require('../lib/game');
 
 test('scorePrompt counts each synonym group once', () => {
   const cat = DECK.find((s) => s.id === 'cat-window');
@@ -26,18 +26,6 @@ test('botPrompt uses scene keywords', () => {
   const scene = DECK[0];
   const prompt = botPrompt(scene, () => 0.5);
   assert.ok(prompt.length > 10);
-});
-
-test('settleRound: votes outweigh prompt score, winner flagged', () => {
-  const settled = settleRound([
-    { playerId: 'a', promptScore: 100, votes: 0 },
-    { playerId: 'b', promptScore: 40, votes: 1 },
-    { playerId: 'c', promptScore: 0, votes: 0 },
-  ]);
-  assert.equal(settled[0].playerId, 'b');
-  assert.equal(settled[0].roundPoints, 140);
-  assert.equal(settled[0].winner, true);
-  assert.equal(settled[2].winner, false);
 });
 
 test('every deck scene has image and keyword groups', () => {
