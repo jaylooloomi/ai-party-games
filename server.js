@@ -32,7 +32,7 @@ function roomCode() {
 }
 function newRoom(body) {
   const host = newPlayer(name(body.name, '房主'));
-  const room = { code: roomCode(), hostId: host.id, players: [host], phase: 'lobby', roundsTotal: int(body.rounds, 3, 1, DECK.length),
+  const room = { code: roomCode(), trace:crypto.randomBytes(5).toString('hex'), hostId: host.id, players: [host], phase: 'lobby', roundsTotal: int(body.rounds, 3, 1, DECK.length),
     roundMode: null, round: 0, deck: [], scene: null,
     submissions: new Map(), results: [], judgeFailure: null, rankedRounds: 0, deadline: null, timer: null, generation: null,
     clients: new Set(), lastActive: Date.now(), diagnostics: [] };
@@ -43,7 +43,7 @@ function publicState(room, viewer) {
   const scored = ['scored', 'finished'].includes(room.phase);
   const rank = [...room.players].sort((a,b) => b.score-a.score || b.wins-a.wins);
   return {
-    code: room.code, hostId: room.hostId, phase: room.phase, round: room.round, roundsTotal: room.roundsTotal,
+    code: room.code, diagnosticId:room.trace, hostId: room.hostId, phase: room.phase, round: room.round, roundsTotal: room.roundsTotal,
     deadline: room.deadline, serverNow: Date.now(), roundMode: room.roundMode, judgeFailure:room.judgeFailure,
     diagnostics: room.diagnostics, judgeConfigured: Boolean(configuration()),
     generation: room.phase === 'generating' ? {done: [...room.submissions.values()].filter(s=>s.prompt && s.status !== 'pending').length, total: [...room.submissions.values()].filter(s=>s.prompt).length} : null,
@@ -64,7 +64,7 @@ function broadcast(room) {
 }
 function record(room,event,{count,ready,failed,causes}={}) {
   // All callers use fixed event names; no IDs, URL, body, prompt, media, auth, or exception text.
-  const entry={scope:'prompt-clash',round:room.round,event,at:new Date().toISOString()};
+  const entry={scope:'prompt-clash',trace:room.trace,round:room.round,event,at:new Date().toISOString()};
   if(count!==undefined)entry.count=count;
   if(ready!==undefined)entry.ready=ready;
   if(failed!==undefined)entry.failed=failed;

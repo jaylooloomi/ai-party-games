@@ -166,7 +166,7 @@ function render(){
   }
   if(state.diagnostics?.length){
     const names={'prompt-open':'開始投稿','image-start':'開始生圖','image-complete':'生圖完成','judge-start':'AI 開始評分','judge-complete':'AI 評分完成','image-failed':'部分或全部作品無法生圖','no-submissions':'無有效投稿','judge-not-configured':'未設定 AI 評審','reference-failed':'原圖載入失敗','judge-failed':'AI 評分未完成'};
-    html+='<details class="card" id="round-log"><summary>本回合紀錄</summary><ol>'+state.diagnostics.map(d=>'<li>'+esc(new Date(d.at).toLocaleTimeString())+' · '+esc(names[d.event]||'狀態更新')+(d.ready===undefined?'':' · 成功 '+d.ready+'/'+d.count+'，失敗 '+d.failed)+'</li>').join('')+'</ol></details>';
+    html+='<details class="card" id="round-log"><summary>本回合紀錄（Log）</summary><p class="hint">診斷編號 '+esc(state.diagnosticId||'未建立')+'</p><ol>'+state.diagnostics.map(d=>'<li>'+esc(new Date(d.at).toLocaleTimeString())+' · '+esc(names[d.event]||'狀態更新')+(d.ready===undefined?'':' · 成功 '+d.ready+'/'+d.count+'，失敗 '+d.failed)+(d.causes?.length?' · '+esc(d.causes.join('、')):'')+'</li>').join('')+'</ol></details>';
   }
   const logOpen=$('round-log')?.open;
   app.innerHTML=html;if(logOpen&&$('round-log'))$('round-log').open=true;installImageErrors();

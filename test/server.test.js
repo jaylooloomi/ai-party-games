@@ -83,7 +83,7 @@ test('image failure makes the whole round unranked without consulting the judge'
   const s=await until(state,a,'finished');assert.equal(s.roundMode,'unranked');assert.equal(s.judgeFailure,'image-failed');
   assert.equal(judgeRequests,before);assert.ok(s.results.every(x=>x.roundPoints===null));assert.equal(s.champions.length,0);
   assert.equal(s.results.filter(x=>x.imageUrl).length,1);
-  assert.deepEqual(s.diagnostics.at(-2),{scope:'prompt-clash',round:1,event:'image-complete',at:s.diagnostics.at(-2).at,count:2,ready:1,failed:1});
+  assert.deepEqual(s.diagnostics.at(-2),{scope:'prompt-clash',trace:s.diagnosticId,round:1,event:'image-complete',at:s.diagnostics.at(-2).at,count:2,ready:1,failed:1,causes:['provider-http-503']});
 });
 for(const mode of ['invalid','slow'])test('judge '+mode+' gives no misleading or partial score',async()=>{
   try{
