@@ -2,7 +2,24 @@
 
 **給團隊、工作坊和朋友聚會玩的 AI 團康。** 大家看同一張圖，各自寫一段 Prompt 讓 AI 重現它，再匿名投票選出最接近原圖的作品。第一次玩 AI 生圖也能參加，中英文都可以。
 
-## 核心玩法
+## AI 團康遊戲館
+
+打開首頁選四款遊戲。開好房間後，可以把邀請連結傳給朋友。各款使用獨立房間與規則。
+
+| 遊戲 | 怎麼玩 |
+| --- | --- |
+| [Prompt Clash](public/index.html) | 原版：看圖、生圖、投票結算。 |
+| [只有隊友懂](docs/party-gallery/only-teammates.md) | 隊友和 AI 猜同一張圖。讓隊友答對，讓 AI 猜錯。 |
+| [AI 災難記者會](docs/party-gallery/disaster-press.md) | 每人想一個好笑的應變方案，抓出混進來的 AI 草稿。 |
+| [造物接力](docs/party-gallery/craft-relay.md) | 同材料、同目標，兩隊輪流合成，比誰用較少步數完成。 |
+
+[24 款遊戲評分與機制拆解](docs/party-gallery/game-research.md)。詳見[遊戲館玩法和驗收](docs/party-gallery/README.md)。原版玩家也可直接開啟 `/prompt-clash`；舊的 `/?room=房間代號` 仍會進原版房間。
+
+## 新遊戲的 AI 設定
+
+只有隊友懂和 AI 災難記者會可使用部署者配置的相容 Chat Completions 視覺模型。設定 `PARTY_AI_URL`（完整端點，HTTPS 或本機 HTTP）、`PARTY_AI_MODEL`，並依需要以環境變數提供 `PARTY_AI_KEY`。未接 AI 時，《只有隊友懂》仍可練習但不計 AI 分；《AI 災難記者會》明確改成找預寫稿練習；《造物接力》不需要模型。交給模型的內容包括畫作、提示與匿名方案，避免輸入私人或機密內容。
+
+## 原版 Prompt Clash 核心玩法
 
 1. **開房揪團**：主持人選模式和回合數，把五碼房間代碼或邀請連結傳給大家。
 2. **看圖寫 Prompt**：每輪公布一張原圖，玩家預設有 90 秒描述主體、背景、構圖、光線和風格。

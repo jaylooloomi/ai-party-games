@@ -5,6 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { scorePrompt, botPrompt, shuffledDeck, settleRound, shuffle } = require('./lib/game');
 const { generateImage } = require('./lib/images');
+const { createParty } = require('./party/rooms');
 
 function int(value, fallback, min, max) {
   const n = Number(value);
@@ -146,12 +147,27 @@ async function readBody(req) {
   return data;
 }
 function result(room,p){return {code:room.code,playerId:p.id,token:p.token,state:publicState(room,p)};}
+const assetNames={'/party.css':['party.css','text/css; charset=utf-8'],'/party.js':['party.js','text/javascript; charset=utf-8']};
+const party=createParty();
 const indexHtml=fs.readFileSync(path.join(__dirname,'public/index.html'));
+const galleryHtml=fs.readFileSync(path.join(__dirname,'public/gallery.html'));
+const researchHtml=fs.readFileSync(path.join(__dirname,'public/party-research.html'));
+const partyHtml=fs.readFileSync(path.join(__dirname,'public/party.html'));
+const partyAssets=Object.fromEntries(Object.entries(assetNames).map(([route,[file,type]])=>[route,{type,bytes:fs.readFileSync(path.join(__dirname,'public',file))}]));
+function html(res,bytes){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(bytes);}
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   try {
     const url=new URL(req.url,'http://localhost');const parts=url.pathname.split('/').filter(Boolean);
-    if(req.method==='GET'&&['/','/index.html'].includes(url.pathname)){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(indexHtml);}
+    if(await party.handle(req,res,url))return;
+    if(req.method==='GET'){
+      if(url.pathname==='/')return html(res,url.searchParams.has('room')?indexHtml:galleryHtml);
+      if(url.pathname==='/party-research')return html(res,researchHtml);
+      if(['/prompt-clash','/index.html'].includes(url.pathname))return html(res,indexHtml);
+      if(/^\/party\/(only-teammates|disaster-press|craft-relay)$/.test(url.pathname))return html(res,partyHtml);
+      const asset=Object.hasOwn(partyAssets,url.pathname)?partyAssets[url.pathname]:null;
+      if(asset){res.writeHead(200,{'Content-Type':asset.type,'Cache-Control':'no-store'});return res.end(asset.bytes);}
+    }
     if(req.method==='GET'&&url.pathname==='/healthz')return sendJson(res,200,{ok:true});
     if(req.method==='POST'&&url.pathname==='/api/rooms'){
       const body=await readBody(req);if(rooms.size>=MAX_ROOMS)return error(res,503,'房間數已達上限');
