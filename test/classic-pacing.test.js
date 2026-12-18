@@ -30,3 +30,36 @@ test('canceling a queued room reports immediately and never runs its reservation
  await new Promise(r=>setImmediate(r));
  assert.deepEqual(starts,[]);
 });
+const {createClassicRound}=require('../lib/classic-pacing');
+function fixtureRound(){
+ let ms=0;const events=[],starts=[];
+ const enqueue=createClassicQueue({now:()=>ms,pause:async(delay)=>{ms+=delay;}});
+ return {events,starts, run:createClassicRound(enqueue,{now:()=>ms,report:e=>events.push(e),reportStart:e=>starts.push(e)})};
+}
+function fails(code,retryAfterMs){return Object.assign(Error('private fixture text'),{code,retryAfterMs});}
+test('two first-attempt 503s still yield two images after old 120s deadline',async()=>{
+ const {events,starts,run}=fixtureRound();
+ const play=(id)=>{let calls=0;return run(async()=>{if(++calls===1)throw fails('provider-http-503');return id;});};
+ assert.deepEqual(await Promise.all([play('first image'),play('second image')]),['first image','second image']);
+ assert.deepEqual(events.map(e=>e.startMs),[0,50000,100000,150000]);
+ assert.deepEqual(events.map(e=>e.retry),[false,false,true,true]);
+ assert.deepEqual(starts,events.map(({attempt,retry,startMs})=>({attempt,retry,startMs})));
+ assert.equal(JSON.stringify(events).includes('private fixture text'),false);
+ assert.deepEqual(events.map(e=>e.status),['provider-http-503','provider-http-503','ok','ok']);
+});
+test('round shares exactly three retry slots and respects Retry-After',async()=>{
+ const {events,run}=fixtureRound();
+ const fail=()=>run(async()=>{throw fails('provider-http-503',80000);});
+ const results=await Promise.allSettled([fail(),fail()]);
+ assert.deepEqual(results.map(r=>r.status),['rejected','rejected']);
+ assert.equal(events.length,5);
+ assert.equal(events.filter(e=>e.retry).length,3);
+ assert.deepEqual(events.map(e=>e.startMs),[0,80000,160000,240000,320000]);
+});
+test('Classic does not retry 429, 502 or non-HTTP failures',async()=>{
+ const {events,run}=fixtureRound();
+ const codes=['provider-http-429','provider-http-502','provider-network'];
+ for(const code of codes)await assert.rejects(run(async()=>{throw fails(code);}),{code});
+ assert.equal(events.length,3);
+ assert.equal(events.some(e=>e.retry),false);
+});

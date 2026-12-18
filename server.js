@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DECK, botPrompt, shuffledDeck } = require('./lib/game');
-const { generateImage } = require('./lib/images');
+const { generateImage, classicRound } = require('./lib/images');
 const {classicPreviewEnabled}=require('./lib/classic-pacing');
 const { createParty } = require('./party/rooms');
 const { configuration, fetchReference, judgeImage, readLocalReference } = require('./lib/judge');
@@ -18,7 +18,7 @@ const PROMPT_SECONDS = int(process.env.PROMPT_SECONDS, 90, 1, 600);
 const JUDGE_SECONDS = int(process.env.JUDGE_SECONDS, 45, 1, 120);
 const CLASSIC_PREVIEW=classicPreviewEnabled();
 const LEGACY_PLAYER_LIMIT=CLASSIC_PREVIEW?2:12;
-const GENERATE_SECONDS = CLASSIC_PREVIEW?120:int(process.env.GENERATE_SECONDS,45,1,120);
+const GENERATE_SECONDS = int(process.env.GENERATE_SECONDS,45,1,120);
 const MAX_ROOMS = int(process.env.MAX_ROOMS, 30, 1, 1000);
 const rooms = new Map();
 const id = () => crypto.randomBytes(12).toString('hex');
@@ -100,9 +100,18 @@ async function reveal(room) {
   room.phase='generating';
   record(room,'image-start',{count:entries.length});
   const generation=new AbortController(); room.generation=generation;
-  setTimer(room,GENERATE_SECONDS,()=>generation.abort()); broadcast(room);
+  // Queue cooldown and Retry-After are not charged against an individual request.
+  // Classic uses a bounded request timeout only once each queued attempt starts.
+  const logAttempt=(event,e)=>{
+    if(process.env.PROMPT_CLASH_LOG!=='off')console.info(JSON.stringify({scope:'prompt-clash',trace:room.trace,round:room.round,event,...e}));
+  };
+  const paced=CLASSIC_PREVIEW?classicRound({attemptTimeoutMs:GENERATE_SECONDS*1000,
+    reportStart:e=>logAttempt('classic-attempt-start',e),
+    report:e=>logAttempt('classic-attempt-finish',e)}):null;
+  if(!paced)setTimer(room,GENERATE_SECONDS,()=>generation.abort());
+  broadcast(room);
   await Promise.all(entries.map(async s=>{
-    try {s.image=await generateImage(s.prompt,room.code+room.round+s.entryId,generation.signal);s.status='ready';}
+    try {s.image=await generateImage(s.prompt,room.code+room.round+s.entryId,generation.signal,paced);s.status='ready';}
     catch(e){s.status='failed';s.failure=/^(?:generation-timeout|provider-[a-z-]+|provider-http-[1-5][0-9]{2})$/.test(e?.code||'')?e.code:'provider-error';}
     if(room.generation===generation)broadcast(room);
   }));
