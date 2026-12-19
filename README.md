@@ -11,9 +11,9 @@
   <a href="README.zh-TW.md"><img src="https://img.shields.io/badge/lang-繁體中文-green" alt="Read in Traditional Chinese"></a>
 </p>
 
-<p align="center"><img src="docs/screenshots/01-arcade.webp" width="900" alt="Pixel-art arcade home screen with four game cards fanned out. The Image Duel card is in front, with a rainy night-market reference image, and the other three games sit behind it."></p>
+<p align="center"><img src="docs/screenshots/01-arcade.webp" width="42%" alt="Riverside festival home screen with nickname entry and four game cards"> &nbsp; <img src="docs/screenshots/06-mobile-arcade.webp" width="42%" alt="Host lobby with a QR ticket and three players"></p>
 
-> Screenshots in `docs/screenshots/` show a local pixel-art build, not a deployed site.
+<p align="center">Create a room, then invite friends with the QR ticket. The room shown here has expired.</p>
 
 ## Use cases
 

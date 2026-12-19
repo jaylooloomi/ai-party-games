@@ -11,9 +11,9 @@
   <a href="README.md"><img src="https://img.shields.io/badge/lang-English-informational" alt="Read in English"></a>
 </p>
 
-<p align="center"><img src="docs/screenshots/01-arcade.webp" width="900" alt="像素風遊戲館首頁，四張遊戲卡呈扇形排列，前景為生圖對決卡，含雨夜夜市題圖，其餘三款遊戲在後方。"></p>
+<p align="center"><img src="docs/screenshots/01-arcade.webp" width="42%" alt="河畔夜祭首頁，輸入暱稱並滑動選擇四款遊戲"> &nbsp; <img src="docs/screenshots/06-mobile-arcade.webp" width="42%" alt="主持人等候室，顯示入場票券和三位玩家"></p>
 
-> `docs/screenshots/` 的截圖是本機像素版候選，不是已部署的網站。
+<p align="center">建立房間後，朋友就能掃描票券上的 QR Code 加入。圖中的示範房間已關閉。</p>
 
 ## 使用情境
 
