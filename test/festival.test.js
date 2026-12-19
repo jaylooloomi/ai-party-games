@@ -49,3 +49,47 @@ test('normal game never contacts a legacy provider or coding agent',async()=>{
     assert.equal(calls,0);
   }finally{global.fetch=original}
 });
+test('one person can add computer players in the lobby and start Prompt Clash with them',async()=>{
+  const host=await post('',{name:'獨自一人'});
+  const base='/'+host.code+'/';
+  // Alone: Prompt Clash still needs a second player.
+  assert.equal((await post(base+'start',{...host,game:'prompt-clash'})).status,409);
+  const guest=await post(base+'join',{name:'路人'});
+  assert.equal((await post(base+'add-bot',guest)).status,403,'only the host manages computer players');
+  let s=await post(base+'add-bot',host);
+  assert.equal(s.status,200);
+  s=await post(base+'add-bot',host);
+  assert.deepEqual(s.players.map(p=>!!p.bot),[false,false,true,true]);
+  assert.ok(s.players.filter(p=>p.bot).every(p=>p.name.startsWith('🤖')));
+  s=await post(base+'remove-bot',host);
+  assert.deepEqual(s.players.map(p=>!!p.bot),[false,false,true]);
+  assert.ok(!JSON.stringify(s).includes('"token"'),'computer players never expose a credential');
+  // Remove the human guest's influence: a fresh solo room with one bot is enough to start.
+  const solo=await post('',{name:'單人'});
+  await post('/'+solo.code+'/add-bot',solo);
+  const started=await post('/'+solo.code+'/start',{...solo,game:'prompt-clash'});
+  assert.equal(started.game,'prompt-clash');
+  const room=rooms.get(solo.code);
+  const bot=room.players.find(p=>p.bot);
+  assert.ok(bot&&bot.online,'bot joins the game as an online computer player');
+  assert.ok(room.submissions.has(bot.id),'bot has already written its prompt for round 1');
+  assert.equal((await post('/'+solo.code+'/add-bot',solo)).status,409,'no changes after the game started');
+});
+test('computer players count toward the 12-player limit and do not enter party-game rooms',async()=>{
+  const host=await post('',{name:'主持'});
+  const base='/'+host.code+'/';
+  for(let i=0;i<11;i++)assert.equal((await post(base+'add-bot',host)).status,200);
+  assert.equal((await post(base+'add-bot',host)).status,409);
+  assert.equal((await post(base+'join',{name:'晚來'})).status,409);
+  const s=await post(base+'start',{...host,game:'craft-relay'});
+  assert.equal(s.game,'craft-relay');
+  const res=await fetch(origin+'/api/party/craft-relay/'+host.code+'/state?token='+host.token);
+  const state=await res.json();
+  assert.equal(state.players.length,1,'party games use their own solo/AI roles instead of lobby bots');
+});
+test('a request without a token can never act as a computer player',async()=>{
+  const host=await post('',{name:'主'});
+  await post('/'+host.code+'/add-bot',host);
+  for(const body of [{},{token:null},{token:''}])
+    assert.equal((await post('/'+host.code+'/state',body)).status,403);
+});
