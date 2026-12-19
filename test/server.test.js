@@ -3,24 +3,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { once } = require('node:events');
+process.env.NODE_ENV='test';
 process.env.PROMPT_SECONDS='2';
 process.env.GENERATE_SECONDS='2';
-process.env.JUDGE_SECONDS='1';
+process.env.PROMPT_CLASH_LOG='off';
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aT1sAAAAASUVORK5CYII=','base64');
 const {server,rooms}=require('../server');
-let base,provider,judgeMode='ok',judgeRequests=0;
+let base,provider,requests=[],judgeRequests=0;
 test.before(async()=>{
   provider=http.createServer(async(req,res)=>{
-    if(req.url==='/judge'){
-      judgeRequests++;const chunks=[];for await(const c of req)chunks.push(c);
-      const d=JSON.parse(Buffer.concat(chunks));
-      assert.equal(d.messages[1].content.filter(x=>x.type==='image_url').length,2);
-      assert.ok(d.messages[1].content[1].image_url.url.startsWith('data:image/png;base64,'));
-      assert.ok(!JSON.stringify(d).includes('blue mountain'));
-      const breakdown={subject:judgeMode==='invalid'?41:35,composition:25,color:18,style:8,reason:'構圖接近'};
-      if(judgeMode==='slow'){setTimeout(()=>res.end(),1500).unref();return;}
-      res.setHeader('content-type','application/json');res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(breakdown)}}]}));return;
-    }
+    if(req.url==='/judge'){judgeRequests++;res.writeHead(500);return res.end();}
+    requests.push(new URL(req.url,'http://localhost').searchParams.get('prompt'));
+    if(req.url.includes('HOLD'))await new Promise(resolve=>setTimeout(resolve,150));
     if(req.url.includes('FAIL')){res.writeHead(503);return res.end();}
     res.writeHead(200,{'Content-Type':'image/png'});res.end(png);
   });
@@ -28,7 +22,6 @@ test.before(async()=>{
   process.env.IMAGE_URL_TEMPLATE='http://127.0.0.1:'+provider.address().port+'/?prompt={prompt}&seed={seed}';
   process.env.JUDGE_URL='http://127.0.0.1:'+provider.address().port+'/judge';
   process.env.JUDGE_MODEL='mock-vision';
-  for(const s of require('../lib/game').DECK)s.image='http://127.0.0.1:'+provider.address().port+'/reference';
   server.listen(0,'127.0.0.1');await once(server,'listening');base='http://127.0.0.1:'+server.address().port;
 });
 test.after(async()=>{
@@ -64,52 +57,62 @@ test('private credentials, immutable submission, no votes, and restart',async()=
   assert.equal((await act(a,'submit',{prompt:'changed'})).status,409);
   assert.equal((await state(b)).results.length,0);
   await act(b,'submit',{prompt:'blue mountain'});
-  s=await until(state,a,'finished'); assert.equal(s.results.length,2);assert.ok(s.results.every(r=>r.judgment?.score===86));
+  s=await until(state,a,'finished'); assert.equal(s.results.length,2);assert.ok(s.results.every(r=>r.roundPoints===0));
   assert.equal((await act(a,'vote',{entryId:'fake'})).status,404);
   await act(a,'reset');assert.equal((await state(a)).phase,'lobby');
 });
-test('image mode sends two anonymous pictures per player and uses only validated visual scores',async()=>{
-  const {a,b,act,state}=await setup('image');
-  const before=judgeRequests;
-  await act(a,'start');await act(a,'submit',{prompt:'blue mountain'});await act(b,'submit',{prompt:'dog'});
-  const s=await until(state,a,'finished');assert.equal(s.roundMode,'image');
-  assert.equal(judgeRequests-before,2);assert.ok(s.results.every(x=>x.judgment.reason==='構圖接近'&&x.roundPoints===86&&x.imageUrl));
-  assert.equal(s.champions.length,2);
-  const image=await fetch(base+s.results[0].imageUrl);assert.equal(image.status,200);assert.deepEqual(Buffer.from(await image.arrayBuffer()),png);
+test('two images from submitted prompts, exact text rank, hidden answers',async()=>{
+  const {a,b,act,state}=await setup();
+  const before=requests.length;
+  await act(a,'start');
+  const scene=rooms.get(a.code).scene;
+  const labels=scene.keywords.map(g=>g[0]);
+  const prompts=[labels.slice(0,9).join('、'),labels.join('、')];
+  const initial=await state(a);
+  assert.equal((await fetch(base+initial.scene.image)).status,200);
+  assert.equal((await act(a,'submit',{round:initial.round,prompt:prompts[0]})).status,200);
+  const hidden=await state(b);
+  assert.equal(hidden.scene.title,'原圖');
+  assert.ok(!JSON.stringify(hidden).includes(scene.id));
+  for(const label of labels)assert.ok(!JSON.stringify(hidden).includes(label));
+  assert.equal((await act(b,'submit',{round:hidden.round,prompt:prompts[1]})).status,200);
+  const result=await until(state,b,'finished');
+  assert.equal(result.roundMode,'prompt');
+  assert.deepEqual(requests.slice(before).sort(),prompts.sort());
+  assert.equal(judgeRequests,0);
+  assert.deepEqual(result.results.map(x=>x.roundPoints),[100,90]);
+  assert.deepEqual(result.results[1].misses,[labels[9]]);
+  assert.deepEqual(result.results[0].hits,labels);
+  assert.deepEqual(result.champions,[{name:'乙',score:100}]);
+  for(const entry of result.results){
+    const image=await fetch(base+entry.imageUrl);
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()),png);
+  }
+  assert.ok(!JSON.stringify(result.diagnostics).includes(prompts[0]));
+  assert.ok(!JSON.stringify(result.diagnostics).includes(a.token));
 });
-test('image failure makes the whole round unranked without consulting the judge',async()=>{
-  const {a,b,act,state}=await setup('image');const before=judgeRequests;
-  await act(a,'start');await act(a,'submit',{prompt:'FAIL'});await act(b,'submit',{prompt:'dog'});
-  const s=await until(state,a,'finished');assert.equal(s.roundMode,'unranked');assert.equal(s.judgeFailure,'image-failed');
-  assert.equal(judgeRequests,before);assert.ok(s.results.every(x=>x.roundPoints===null));assert.equal(s.champions.length,0);
-  assert.equal(s.results.filter(x=>x.imageUrl).length,1);
-  assert.deepEqual(s.diagnostics.at(-2),{scope:'prompt-clash',trace:s.diagnosticId,round:1,event:'image-complete',at:s.diagnostics.at(-2).at,count:2,ready:1,failed:1,causes:['provider-http-503']});
+test('a failed render can win by text without an image URL',async()=>{
+  const {a,b,act,state}=await setup();
+  await act(a,'start');
+  const prompt=rooms.get(a.code).scene.keywords[0][0]+' FAIL';
+  await act(a,'submit',{prompt});await act(b,'submit',{prompt:'dog'});
+  const s=await until(state,a,'finished');
+  const [winner,other]=s.results;
+  assert.equal(winner.roundPoints,10);
+  assert.equal(winner.imageStatus,'failed');
+  assert.equal(winner.imageUrl,null);
+  assert.ok(winner.winner && other.imageUrl);
+  assert.equal(judgeRequests,0);
+  assert.deepEqual(s.diagnostics.at(-2).causes,['provider-http-503']);
 });
-for(const mode of ['invalid','slow'])test('judge '+mode+' gives no misleading or partial score',async()=>{
-  try{
-    judgeMode=mode;
-    const {a,b,act,state}=await setup('image');
-    await act(a,'start');await act(a,'submit',{prompt:'cat'});await act(b,'submit',{prompt:'dog'});
-    const s=await until(state,a,'finished');assert.equal(s.roundMode,'unranked');assert.equal(s.judgeFailure,'judge-failed');
-    assert.ok(s.results.every(x=>x.judgment===null&&x.roundPoints===null&&x.imageUrl));
-  }finally{judgeMode='ok';}
-});
-test('missing judge configuration still generates both images; text mode rejected',async()=>{
-  const u=process.env.JUDGE_URL;delete process.env.JUDGE_URL;
-  try {
-    assert.equal((await req('/api/rooms',{name:'甲',mode:'practice'})).status,400);
-    const {a,b,act,state}=await setup();
-    await act(a,'start');await act(a,'submit',{prompt:'secret-only-prompt'});await act(b,'submit',{prompt:'dog'});
-    const s=await until(state,a,'finished');
-    assert.equal(s.roundMode,'unranked');assert.equal(s.judgeFailure,'judge-not-configured');
-    assert.ok(s.results.every(x=>x.imageUrl&&!x.judgment&&x.roundPoints===null));
-    assert.ok(!JSON.stringify(s.diagnostics).includes('secret-only-prompt'));
-    assert.ok(!JSON.stringify(s.diagnostics).includes(a.token));
-    for(const result of s.results){
-      const img=await fetch(base+result.imageUrl);
-      assert.equal(img.status,200);assert.deepEqual(Buffer.from(await img.arrayBuffer()),png);
-    }
-  }finally{process.env.JUDGE_URL=u;}
+test('without judge configuration submitted zeros count and invalid modes fail',async()=>{
+  delete process.env.JUDGE_URL;
+  assert.equal((await req('/api/rooms',{mode:'practice'})).status,400);
+  const {a,b,act,state}=await setup();
+  await act(a,'start');await act(a,'submit',{prompt:'dog'});await act(b,'submit',{prompt:'cat'});
+  const s=await until(state,a,'finished');
+  assert.ok(s.results.every(x=>x.roundPoints===0 && x.imageUrl && x.misses.length===10));
+  assert.equal(s.champions.length,0);
 });
 test('host departure transfers control and removes inactive player in lobby',async()=>{
   const {a,b,act,state}=await setup();
@@ -144,7 +147,7 @@ test('no submissions means no images, no judge and no winner',async()=>{
   const {a,act,state}=await setup();
   await act(a,'start');
   const s=await until(state,a,'finished');
-  assert.equal(s.judgeFailure,'no-submissions');
+  assert.equal(s.roundFailure,'no-submissions');
   assert.equal(judgeRequests,before);
   assert.equal(s.champions.length,0);
   assert.ok(s.results.every(r=>!r.imageUrl&&r.roundPoints===null));
@@ -157,7 +160,40 @@ test('local-reference reads cannot access other paths',async()=>{
 });
 test('front end exposes generation and round logs without a vote or text-mode control',async()=>{
  const html=await (await fetch(base+'/prompt-clash')).text();
- assert.match(html,/AI 生圖與評分/);
+ assert.match(html,/文字命中計分/);
  assert.match(html,/本回合紀錄/);
  assert.doesNotMatch(html,/投給此作品|id="mode"|文字練習|匿名投票/);
+});
+
+test('result cards show exact fractions, hits, misses and render failure safely',()=>{
+  const html=require('node:fs').readFileSync('public/index.html','utf8');
+  const script=html.split('<script>')[1].split('</script>')[0];
+  new Function(script);
+  const card=require('node:vm').runInNewContext([
+    script.match(/const esc=.*$/m)[0],
+    script.slice(script.indexOf('function resultCard'),script.indexOf('function leaderboard')),
+    'resultCard'
+  ].join('\n'));
+  for(const roundPoints of [0,10,50,90,100]){
+    const out=card({roundPoints,hits:Array(roundPoints/10).fill('甲'),misses:['乙'],imageStatus:'failed',prompt:'<script>'});
+    assert.ok(out.includes(roundPoints/10+'/10 · '+roundPoints+' 分'));
+    assert.match(out,roundPoints?/命中 · 甲/:/命中 · 無/);assert.match(out,/未命中 · 乙/);
+    assert.match(out,/生圖失敗/);assert.doesNotMatch(out,/<img|<script>/);
+  }
+});
+
+test('generating phase hides both players and tied hits share first place',async()=>{
+  const {a,b,act,state}=await setup();
+  await act(a,'start');
+  const label=rooms.get(a.code).scene.keywords[0][0];
+  await act(a,'submit',{prompt:label+' HOLD'});
+  await act(b,'submit',{prompt:label});
+  const pending=await state(a);
+  assert.equal(pending.phase,'generating');
+  assert.deepEqual(pending.results,[]);
+  assert.ok(pending.players.every(p=>p.score===0));
+  assert.ok(!JSON.stringify(pending).includes(label));
+  const final=await until(state,b,'finished');
+  assert.equal(final.champions.length,2);
+  assert.ok(final.results.every(r=>r.winner && r.roundPoints===10));
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>生圖對決｜AI 遊戲局</title>
+<title>生圖對決｜AI 團康遊戲</title>
 <style>
   :root { --bg:#14101f; --card:#221a38; --accent:#ffb340; --accent2:#7c5cff; --text:#f5f1ff; --muted:#b8aedd; }
   * { box-sizing:border-box; }
@@ -69,7 +69,7 @@
 </head>
 <body>
 <div class="wrap">
-  <a href="/" class="hint">← AI 遊戲局</a><h1>生圖<span class="clash">對決</span></h1>
+  <a href="/" class="hint">← AI 團康遊戲</a><h1>生圖<span class="clash">對決</span></h1>
   <p class="sub">一張圖，無限想像。用文字重現眼前的世界。</p><div id="connection" class="status" role="status"></div>
   <div id="app"></div><p class="hint"><a href="/reference-credits" style="color:inherit">題圖來源與授權</a></p>
   <p class="err" id="err" role="alert"></p>
@@ -119,9 +119,9 @@ function renderHome(){
   const code=new URLSearchParams(location.search).get('room')||'';
   app.innerHTML='<div class="hero"><h2>看圖、寫 Prompt、<span>比創意</span></h2><p class="muted">2–12 位玩家 · 支援單人加機器人練習</p></div>'+
   '<div class="card"><label for="name">你的暱稱</label><input id="name" maxlength="20" placeholder="輸入你的名字" autocomplete="nickname"></div>'+
-  '<div class="home-grid"><section class="card"><h2>建立房間</h2><label for="rounds">回合數</label><select id="rounds"><option>1</option><option selected>3</option><option>5</option></select><p class="hint">送出 Prompt 後會生圖，再由 AI 比對原圖評分。服務失敗不計分，已生成的圖片仍可看。</p><button id="create" style="width:100%">建立房間</button></section>'+
+  '<div class="home-grid"><section class="card"><h2>建立房間</h2><label for="rounds">回合數</label><select id="rounds"><option>1</option><option selected>3</option><option>5</option></select><p class="hint">用中文描述原圖，每項 10 分。本版未開放自由生圖，依文字照常計分。</p><button id="create" style="width:100%">建立房間</button></section>'+
   '<section class="card"><h2>加入好友</h2><label for="code">5 碼房間代碼</label><input id="code" maxlength="5" value="'+esc(code.toUpperCase())+'" placeholder="AB3K9" style="text-transform:uppercase"><p class="hint">向房主取得邀請代碼，加入後等待開局。</p><button id="join" class="secondary" style="width:100%">加入房間</button></section></div>'+
-  '<div class="card"><b>怎麼玩？</b><p class="hint">觀察原圖 → 限時描述 → 匿名比對 → 公布關鍵字與分數。每票 100 分，關鍵字最高 100 分。</p></div>';
+  '<div class="card"><b>怎麼玩？</b><p class="hint">觀察原圖，限時寫下十項畫面元素。每項只算一次，最後以累計分數決勝。</p></div>';
   const enter=async(create,btn)=>{if(busy)return;busy=true;btn.disabled=true;try{
     const name=$('name').value.trim()||'玩家',code=$('code').value.trim().toUpperCase();
     if(!create&&!/^[A-Z0-9]{5}$/.test(code))throw new Error('請輸入 5 碼房間代碼');
@@ -132,8 +132,19 @@ function renderHome(){
 function playersHtml(){
   return '<div class="players">'+state.players.map(p=>'<span class="chip '+(p.online?'':'off')+'"><span class="dot">●</span> '+esc(p.name)+(p.id===state.hostId?' 👑':'')+(p.id===me.playerId?'（你）':'')+' · '+p.score+' 分'+(state.phase==='prompt'&&p.submitted?' ✓':'')+'</span>').join('')+'</div>';
 }
+function resultCard(r){
+  const count=r.roundPoints;
+  const score=count===null?'未投稿':r.hits.length+'/10 · '+count+' 分';
+  const list=items=>esc(items.join('、')||'無');
+  const details=count===null?'':'<p>命中 · '+list(r.hits)+'</p><p class="hint">未命中 · '+list(r.misses)+'</p>';
+  const artwork=r.imageUrl?image(r.imageUrl,'生成圖'):r.imageStatus==='failed'
+    ?'<div class="image-error">生圖失敗或未啟用，文字照常計分</div>':'';
+  return '<article class="work '+(r.winner?'winner':'')+'">'+artwork+
+    '<div class="body"><b>'+(r.winner?'👑 ':'')+esc(r.name)+' · '+score+
+    '</b><p class="prompt">'+esc(r.prompt)+'</p>'+details+'</div></article>';
+}
 function leaderboard(){
-  return '<div class="card"><h3>排行榜</h3><table><thead><tr><th>排名</th><th>玩家</th><th>勝場</th><th>分數</th></tr></thead><tbody>'+[...state.players].sort((a,b)=>b.score-a.score).map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(p.name)+'</td><td>'+p.wins+'</td><td><b>'+p.score+'</b></td></tr>').join('')+'</tbody></table></div>';
+  return '<div class="card"><h3>排行榜</h3><table><thead><tr><th>排名</th><th>玩家</th><th>勝場</th><th>累計分數</th></tr></thead><tbody>'+[...state.players].sort((a,b)=>b.score-a.score).map((p,i,all)=>'<tr><td>'+(1+all.findIndex(q=>q.score===p.score))+'</td><td>'+esc(p.name)+'</td><td>'+p.wins+'</td><td><b>'+p.score+'</b></td></tr>').join('')+'</tbody></table></div>';
 }
 function render(){
   clearInterval(tick);
@@ -150,22 +161,19 @@ function render(){
   const bar='<div class="top"><span class="round-label">房間 '+esc(state.code)+' · '+(phase==='lobby'?'大廳':'第 '+state.round+' / '+state.roundsTotal+' 回合')+'</span><button class="ghost" id="leave">離開房間</button></div>';
   const timer='<div class="timer" id="timer"></div>';
   let html=bar;
-  if(phase==='lobby'&&!state.judgeConfigured)html+='<p class="card hint">尚未設定 AI 評審。仍可生圖與觀看作品，本局不排名。</p>';
   if(phase==='lobby'){
-    html+='<div class="card"><p class="hint" style="text-align:center">邀請好友加入遊戲</p><div class="code">'+esc(state.code)+'</div><div class="row"><button id="copy" class="ghost">複製邀請連結</button>'+(host()?'<button id="bot" class="secondary">＋ 機器人</button><button id="remove" class="ghost" '+(!state.players.some(p=>p.bot)?'disabled':'')+'>－ 機器人</button>':'')+'</div><p class="hint">'+state.roundsTotal+' 回合 · '+state.players.length+'/12 人 · AI 生圖與評分</p>'+playersHtml()+'<p></p>'+(host()?'<button id="start" style="width:100%" '+(state.players.length<2?'disabled':'')+'>開始遊戲</button>':'<p class="hint">等待房主開始…</p>')+'</div>';
+    html+='<div class="card"><p class="hint" style="text-align:center">邀請好友加入遊戲</p><div class="code">'+esc(state.code)+'</div><div class="row"><button id="copy" class="ghost">複製邀請連結</button>'+(host()?'<button id="bot" class="secondary">＋ 機器人</button><button id="remove" class="ghost" '+(!state.players.some(p=>p.bot)?'disabled':'')+'>－ 機器人</button>':'')+'</div><p class="hint">'+state.roundsTotal+' 回合 · '+state.players.length+'/12 人 · 文字命中計分</p>'+playersHtml()+'<p></p>'+(host()?'<button id="start" style="width:100%" '+(state.players.length<2?'disabled':'')+'>開始遊戲</button>':'<p class="hint">等待房主開始…</p>')+'</div>';
   }else if(phase==='prompt'){
-    html+='<div class="card">'+timer+'<div class="progress"><i style="width:'+submitted/humans.length*100+'%"></i></div><p class="hint">'+submitted+'/'+humans.length+' 位玩家已送出</p><div class="prompt-layout"><div>'+image(state.scene.image,'原圖','target')+'</div><div><h2>重現這張圖</h2><p class="hint">描述主體、背景、光線、構圖與風格。中英文都可以。</p>'+(myPlayer()?.submitted?'<p>✓ 已送出，等待其他玩家</p>':'<label for="prompt">你的 Prompt</label><textarea id="prompt" maxlength="500" rows="6" placeholder="描述你看見的畫面…">'+esc(draft)+'</textarea><p class="hint" id="count">'+draft.length+'/500 字</p><button id="submit" style="width:100%">送出 Prompt</button>')+'</div></div></div><div class="card">'+playersHtml()+'</div>';
+    html+='<div class="card">'+timer+'<div class="progress"><i style="width:'+submitted/humans.length*100+'%"></i></div><p class="hint">'+submitted+'/'+humans.length+' 位玩家已送出</p><div class="prompt-layout"><div>'+image(state.scene.image,'原圖','target')+'</div><div><h2>重現這張圖</h2><p class="hint">用中文描述看見的十項元素，同義詞不重複計分。</p>'+(myPlayer()?.submitted?'<p>✓ 已送出，等待其他玩家</p>':'<label for="prompt">你的 Prompt</label><textarea id="prompt" maxlength="500" rows="6" placeholder="描述你看見的畫面…">'+esc(draft)+'</textarea><p class="hint" id="count">'+draft.length+'/500 字</p><button id="submit" style="width:100%">送出 Prompt</button>')+'</div></div></div><div class="card">'+playersHtml()+'</div>';
   }else if(phase==='generating'){
     const g=state.generation;
-    html+='<div class="card">'+timer+'<h2>正在生成作品</h2><p class="hint">'+g.done+' / '+g.total+' 已處理 · 等全部完成後交給 AI 評審</p><div class="progress"><i style="width:'+g.done/Math.max(1,g.total)*100+'%"></i></div>'+image(state.scene.image,'原圖','target')+'</div>';
-  }else if(phase==='judging'){
-    html+='<div class="card">'+timer+'<h2>AI 正在比對原圖與作品</h2><p class="hint">根據主體、構圖、光線色彩、風格與細節給分。</p></div>';
+    html+='<div class="card">'+timer+'<h2>正在生成作品</h2><p class="hint">'+g.done+' / '+g.total+' 已處理 · 稍後公布文字命中結果</p><div class="progress"><i style="width:'+g.done/Math.max(1,g.total)*100+'%"></i></div>'+image(state.scene.image,'原圖','target')+'</div>';
   }else if(phase==='scored'||phase==='finished'){
     if(phase==='finished' && state.champions.length)html+='<div class="card champion">🏆 '+(state.champions.length>1?'並列冠軍':'冠軍')+'：'+state.champions.map(p=>esc(p.name)).join('、')+' · '+state.champions[0].score+' 分</div>';
-    html+='<div class="card"><h2>第 '+state.round+' 回合結果 · '+esc(state.scene.title)+'</h2>'+image(state.scene.image,'原圖','target')+'<p class="hint">'+(state.roundMode==='unranked'?esc(({ 'no-submissions':'無人投稿','judge-not-configured':'未設定 AI 評審','image-failed':state.diagnostics?.some(d=>d.causes?.includes('provider-http-402'))?'生圖服務拒絕新生成或額度不足':'生圖未全數成功','reference-failed':'原圖載入失敗','judge-failed':'AI 評審未完成' })[state.judgeFailure]||'評審未完成')+'，本輪不計分。':(state.results.some(r=>r.judgment?.method==='dinov2-visual')?'本機 AI 視覺相似度，同一套模型比較全部作品。':'AI 評分：主體 40、構圖 30、光線與色彩 20、風格與細節 10。'))+'</p></div><div class="grid">'+state.results.map(r=>'<article class="work '+(r.winner?'winner':'')+'">'+(r.imageUrl?image(r.imageUrl,'生成圖'):'')+'<div class="body"><b>'+(r.winner?'👑 ':'')+esc(r.name)+' · '+(r.roundPoints===null?'不計分':'+'+r.roundPoints+(r.judgment?.method==='dinov2-visual'?' 點':' 分'))+'</b><p class="prompt">'+esc(r.prompt||'未提交')+'</p><p class="hint">'+(r.judgment?esc(r.judgment.reason)+(r.judgment.breakdown?'<br>主體 '+r.judgment.breakdown.subject+'／構圖 '+r.judgment.breakdown.composition+'／光線色彩 '+r.judgment.breakdown.color+'／風格細節 '+r.judgment.breakdown.style:''):r.imageStatus==='failed'?'作品生成失敗，沒有 AI 分數':r.prompt?'沒有 AI 分數':'未投稿')+'</p></div></article>').join('')+'</div>'+leaderboard()+'<div class="card">'+(host()?'<button style="width:100%" id="'+(phase==='finished'?'reset':'next')+'">'+(phase==='finished'?'回到大廳再玩一局':'下一回合')+'</button>':'<p class="hint">等待房主繼續…</p>')+'</div>';
+    html+='<div class="card"><h2>第 '+state.round+' 回合結果 · '+esc(state.scene.title)+'</h2>'+image(state.scene.image,'原圖','target')+'<p class="hint">'+(state.roundMode==='unranked'?'無人投稿，本輪不計分。':'每項 10 分，圖片不影響名次。')+'</p></div><div class="grid">'+state.results.map(resultCard).join('')+'</div>'+leaderboard()+'<div class="card">'+(host()?'<button style="width:100%" id="'+(phase==='finished'?'reset':'next')+'">'+(phase==='finished'?'回到大廳再玩一局':'下一回合')+'</button>':'<p class="hint">等待房主繼續…</p>')+'</div>';
   }
   if(state.diagnostics?.length){
-    const names={'prompt-open':'開始投稿','image-start':'開始生圖','image-complete':'生圖完成','judge-start':'AI 開始評分','judge-complete':'AI 評分完成','image-failed':'部分或全部作品無法生圖','no-submissions':'無有效投稿','judge-not-configured':'未設定 AI 評審','reference-failed':'原圖載入失敗','judge-failed':'AI 評分未完成'};
+    const names={'prompt-open':'開始投稿','image-start':'開始生圖','image-complete':'生圖完成','prompt-scored':'文字計分完成','no-submissions':'無有效投稿'};
     html+='<details class="card" id="round-log"><summary>本回合紀錄（Log）</summary><p class="hint">診斷編號 '+esc(state.diagnosticId||'未建立')+'</p><ol>'+state.diagnostics.map(d=>'<li>'+esc(new Date(d.at).toLocaleTimeString())+' · '+esc(names[d.event]||'狀態更新')+(d.ready===undefined?'':' · 成功 '+d.ready+'/'+d.count+'，失敗 '+d.failed)+(d.causes?.length?' · '+esc(d.causes.join('、')):'')+'</li>').join('')+'</ol></details>';
   }
   const logOpen=$('round-log')?.open;

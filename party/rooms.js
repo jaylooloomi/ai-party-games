@@ -22,7 +22,7 @@ async function body(req){
   if(!x||typeof x!=='object'||Array.isArray(x))throw err(400,'資料格式不正確');
   return x;
 }
-function createParty({ai=createIA(),rooms=new Map()}={}){
+function createParty({ai=createIA(),rooms=new Map(),reserved=()=>false}={}){
   function newPlayer(name){
     return {id:randomBytes(9).toString('hex'),token:randomBytes(24).toString('hex'),name:typeof name==='string'&&name.trim()?Array.from(name.trim()).slice(0,20).join(''):'玩家'};
   }
@@ -81,7 +81,7 @@ function createParty({ai=createIA(),rooms=new Map()}={}){
       if(!code){
         if(req.method!=='POST')throw err(405,'用 POST 開房');
         const d=await body(req);sweep();if(rooms.size>=60)throw err(503,'房間已達上限，請稍後再試');
-        let k;do{k=Array.from({length:WIDTH},()=>ALPHABET[randomInt(ALPHABET.length)]).join('');}while(rooms.has(k));
+        let k;do{k=Array.from({length:WIDTH},()=>ALPHABET[randomInt(ALPHABET.length)]).join('');}while(rooms.has(k)||reserved(k));
         const p=newPlayer(d.name),r={slug,module,code:k,host:p.id,players:[p],state:module.create(),trace:randomBytes(5).toString('hex'),log:[],clients:new Set(),stage:0,busy:false,active:Date.now()};
         rooms.set(k,r);note(r,'room-created',{players:1});send(res,201,make(r,p));return true;
       }
@@ -124,6 +124,18 @@ function createParty({ai=createIA(),rooms=new Map()}={}){
       send(res,200,publicState(r,p));return true;
     }catch(e){if(!res.headersSent&&!res.destroyed)send(res,e.status||500,{error:e.status?e.message:'遊戲暫時無法處理'});return true;}
   }
-  return {handle,rooms};
+  function startFestival({code,players},slug){
+    sweep();
+    if(rooms.size>=60||rooms.has(code)||!Object.hasOwn(games,slug))return false;
+    const module=games[slug];
+    const r={slug,module,code,host:players[0].id,players:players.map(p=>({...p})),state:module.create(),
+      trace:randomBytes(5).toString('hex'),log:[],clients:new Set(),stage:1,busy:false,active:Date.now()};
+    module.start(r.state,{...context(r),playerId:r.host});
+    rooms.set(code,r);
+    note(r,'festival-start',{players:players.length});
+    arm(r);
+    return true;
+  }
+  return {handle,rooms,startFestival};
 }
 module.exports={createParty};

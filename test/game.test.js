@@ -15,8 +15,8 @@ test('scorePrompt empty prompt scores zero', () => {
 });
 
 test('generatedImageUrl encodes prompt and is stable per seed key', () => {
-  const a = generatedImageUrl('a cat & dog', 'room1');
-  const b = generatedImageUrl('a cat & dog', 'room1');
+  const a = generatedImageUrl('a cat & dog', 'room1','http://127.0.0.1/?prompt={prompt}&seed={seed}');
+  const b = generatedImageUrl('a cat & dog', 'room1','http://127.0.0.1/?prompt={prompt}&seed={seed}');
   assert.equal(a, b);
   assert.ok(a.includes(encodeURIComponent('a cat & dog')));
   assert.ok(!a.includes('a cat & dog'));
@@ -31,11 +31,36 @@ test('botPrompt uses scene keywords', () => {
 test('every deck scene has image and keyword groups', () => {
   for (const scene of DECK) {
     assert.ok(/^\/prompt-clash-assets\/[a-z0-9-]+\.jpg$/.test(scene.image), scene.id);
-    assert.ok(scene.keywords.length >= 4, scene.id);
+    assert.ok(scene.keywords.length === 10, scene.id);
   }
 });
 
 test('English matches respect word boundaries and plural nouns', () => {
   const scene = { keywords: [['cat'], ['mountain'], ['eyes']] };
   assert.deepEqual(scorePrompt('education, mountains and eyes', scene).hits, ['mountain', 'eyes']);
+});
+
+test('each reference has ten independent concepts and exact coverage',()=>{
+  for(const scene of DECK){
+    const labels=scene.keywords.map(group=>group[0]);
+    assert.equal(new Set(labels).size,10);
+    for(const group of scene.keywords)for(const term of group){
+      assert.deepEqual(scorePrompt(term,scene).hits,[group[0]],term);
+    }
+    for(const n of [0,1,5,9,10]){
+      const {hits,score}=scorePrompt(labels.slice(0,n).join('、'),scene);
+      assert.equal(hits.length,n);
+      assert.equal(score,n*10);
+    }
+  }
+});
+test('Traditional Chinese synonyms, repeats and explicit negation',()=>{
+  assert.deepEqual(scorePrompt('雨後下雨，攤販與夜市，沒有燈籠、桌椅，但有倒影',DECK[0]).hits,['雨','夜市','反光']);
+  assert.deepEqual(scorePrompt('無船，沒有貢多拉，不要運河，without reflections',DECK[1]).hits,[]);
+  assert.deepEqual(scorePrompt('筆記型電腦和筆電，太空站裡不含機械臂',DECK[4]).hits,['太空艙','筆電']);
+});
+
+test('a compound noun does not imply its shorter component elsewhere',()=>{
+  assert.deepEqual(scorePrompt('露營椅和露營椅',DECK[2]).hits,['椅子']);
+  assert.deepEqual(scorePrompt('營地裡的露營椅',DECK[2]).hits,['營地','椅子']);
 });
