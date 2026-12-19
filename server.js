@@ -50,8 +50,11 @@ function publicState(room, viewer) {
     deadline: room.deadline, serverNow: Date.now(), roundMode: room.roundMode, roundFailure:room.roundFailure,
     diagnostics: room.diagnostics,
     generation: room.phase === 'generating' ? {done: [...room.submissions.values()].filter(s=>s.prompt && s.status !== 'pending').length, total: [...room.submissions.values()].filter(s=>s.prompt).length} : null,
-    players: room.players.map(p => ({id:p.id,name:p.name,bot:p.bot,score:p.score,wins:p.wins,online:p.online,left:!!p.left,submitted:room.submissions.has(p.id)})),
-    scene: room.scene ? {title:scored ? room.scene.title : '原圖', image:scored ? room.scene.image : "/api/rooms/"+room.code+"/target/"+room.round} : null,
+    players: room.players.map(p => ({id:p.id,name:p.name,bot:p.bot,score:p.score,wins:p.wins,online:p.online,left:!!p.left,submitted:room.submissions.has(p.id),
+      imageStatus: room.phase==='generating' ? (room.submissions.get(p.id)?.prompt ? room.submissions.get(p.id).status : 'skipped') : undefined})),
+    scene: room.scene ? {title:scored ? room.scene.title : '原圖', generated:!!room.sceneImage,
+      image:scored && !room.sceneImage ? room.scene.image : "/api/rooms/"+room.code+"/target/"+room.round,
+      ...(scored ? {prompt:room.scene.prompt} : {})} : null,
     results: scored ? room.results : [],
     champions: room.phase==='finished' && room.rankedRounds && rank[0].score>0 ? rank.filter(p=>p.score===rank[0].score).map(p=>({name:p.name,score:p.score})) : [],
   };
@@ -81,8 +84,15 @@ function setTimer(room, seconds, fn) {
   stopTimer(room); room.deadline = Date.now()+seconds*1000;
   room.timer = setTimeout(fn, seconds*1000); room.timer.unref();
 }
+// With agy on, reference images are generated from each scene's prompt; otherwise the bundled photos are used.
+const sceneCache = process.env.PC_IMAGE_PROVIDER==='agy' ? require('./lib/scenes').createSceneCache({
+  dir: process.env.PC_SCENE_CACHE || path.join(__dirname,'.scene-cache'), deck: DECK,
+  generate: (prompt,seed,signal) => generateImage(prompt,seed,signal),
+  log: (event,id,cause) => { if(process.env.PROMPT_CLASH_LOG!=='off')console.info(JSON.stringify({scope:'prompt-clash',event,scene:id,...(cause?{cause}:{}),at:new Date().toISOString()})); }
+}) : null;
 function startRound(room) {
   room.round++; room.scene = room.deck[room.round-1]; room.submissions.clear();
+  room.sceneImage = sceneCache?.get(room.scene.id) || null;
   room.results = []; room.diagnostics = []; room.roundFailure = null; room.roundMode = null; room.phase='prompt';
   record(room,'prompt-open',{count:room.players.length});
   for (const p of room.players) if (p.bot) submit(room,p,botPrompt(room.scene));
@@ -124,7 +134,7 @@ function settle(room,mode,reason=null){
   record(room,reason||'prompt-scored',{count:[...room.submissions.values()].filter(s=>s.prompt).length});
   room.results=[...room.submissions].map(([pid,s])=>({
     playerId:pid,name:room.players.find(p=>p.id===pid).name,
-    prompt:s.prompt, imageStatus:s.status,
+    prompt:s.prompt, imageStatus:s.status, imageFailure:s.failure||null,
     imageUrl:s.image?imagePath(room,s):null,hits:s.hits||[], misses:s.misses||[],
     roundPoints: s.hits ? s.hits.length * 10 : null,
     winner:false
@@ -214,7 +224,7 @@ const server=http.createServer(async(req,res)=>{
     const action=parts[3];
 
     if(req.method==='GET' && action==='target' && room.scene && parts[4]===String(room.round)){
-      const ref=await readLocalReference(room.scene.image);
+      const ref=room.sceneImage || await readLocalReference(room.scene.image);
       res.writeHead(200,{'Content-Type':ref.type,'Cache-Control':'no-store'});
       return res.end(ref.bytes);
     }
@@ -282,5 +292,8 @@ const server=http.createServer(async(req,res)=>{
   }catch(e){if(!res.headersSent&&!res.destroyed)return error(res,e.status||500,e.status?e.message:'伺服器發生錯誤');if(!res.destroyed)res.end();}
 });
 const cleanup=setInterval(()=>{for(const [code,room] of rooms){if(!room.clients.size&&Date.now()-room.lastActive>3600000){stopTimer(room);room.generation?.abort();room.generation=null;rooms.delete(code);}}},60000);cleanup.unref();
-if(require.main===module)server.listen(PORT,()=>console.log('Prompt Clash running at http://localhost:'+PORT));
+if(require.main===module)server.listen(PORT,()=>{
+  console.log('Prompt Clash running at http://localhost:'+PORT);
+  if(sceneCache)void sceneCache.warm();
+});
 module.exports={server,rooms};

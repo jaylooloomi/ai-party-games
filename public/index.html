@@ -65,6 +65,14 @@
   .err{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(90vw,520px);z-index:3;background:#391e35;padding:12px 18px;border:1px solid #ff7b7b;border-radius:12px;box-shadow:0 8px 24px #0007}
   .err:empty{display:none}.pill{padding:5px 10px;border:1px solid #66558a;border-radius:50px;font-size:.85rem}
   @media(max-width:640px){.home-grid,.prompt-layout{grid-template-columns:1fr}.card{padding:16px}.wrap{padding-top:12px}.grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
+  .status-list{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:6px}
+  .status-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:#2a2140;font-size:.95rem}
+  .status-list li span:first-child{overflow-wrap:anywhere}
+  .status-list li span:last-child{white-space:nowrap}
+  .status-list .done{background:#1f3a33;color:#bff5dc}.status-list .wait{color:#e9dcff}
+  .status-list .fail{background:#4a2330;color:#ffd0d6}.status-list .skip{color:#9b8fb8}
+  .answer-prompt{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#2d2342;border-left:4px solid #ffb340}
+  .answer-prompt p{margin:6px 0 0;line-height:1.6}
 </style>
 </head>
 <body>
@@ -138,7 +146,7 @@ function resultCard(r){
   const list=items=>esc(items.join('、')||'無');
   const details=count===null?'':'<p>命中 · '+list(r.hits)+'</p><p class="hint">未命中 · '+list(r.misses)+'</p>';
   const artwork=r.imageUrl?image(r.imageUrl,'生成圖'):r.imageStatus==='failed'
-    ?'<div class="image-error">生圖失敗或未啟用，文字照常計分</div>':'';
+    ?'<div class="image-error">'+(r.imageFailure==='provider-quota'?'Antigravity 生圖額度暫時用完，文字照常計分':'生圖失敗或未啟用，文字照常計分')+'</div>':'';
   return '<article class="work '+(r.winner?'winner':'')+'">'+artwork+
     '<div class="body"><b>'+(r.winner?'👑 ':'')+esc(r.name)+' · '+score+
     '</b><p class="prompt">'+esc(r.prompt)+'</p>'+details+'</div></article>';
@@ -160,17 +168,23 @@ function render(){
   const submitted=humans.filter(p=>p.submitted).length;
   const bar='<div class="top"><span class="round-label">房間 '+esc(state.code)+' · '+(phase==='lobby'?'大廳':'第 '+state.round+' / '+state.roundsTotal+' 回合')+'</span><button class="ghost" id="leave">離開房間</button></div>';
   const timer='<div class="timer" id="timer"></div>';
+  // Who has submitted (prompt phase) or how each player's image is doing (generating phase).
+  const statusList=kind=>'<ul class="status-list">'+state.players.filter(p=>!p.left).map(p=>{
+    const s=kind==='prompt'?(p.submitted?['done','✅ 已送出']:['wait','✍️ 撰寫中'])
+      :({pending:['wait','🎨 生成中'],ready:['done','✅ 完成'],failed:['fail','⚠️ 生圖失敗']}[p.imageStatus]||['skip','— 未投稿']);
+    return '<li class="'+s[0]+'"><span>'+esc(p.name)+(p.id===me.playerId?'（你）':'')+'</span><span>'+s[1]+'</span></li>';
+  }).join('')+'</ul>';
   let html=bar;
   if(phase==='lobby'){
     html+='<div class="card"><p class="hint" style="text-align:center">邀請好友加入遊戲</p><div class="code">'+esc(state.code)+'</div><div class="row"><button id="copy" class="ghost">複製邀請連結</button>'+(host()?'<button id="bot" class="secondary">＋ 機器人</button><button id="remove" class="ghost" '+(!state.players.some(p=>p.bot)?'disabled':'')+'>－ 機器人</button>':'')+'</div><p class="hint">'+state.roundsTotal+' 回合 · '+state.players.length+'/12 人 · 文字命中計分</p>'+playersHtml()+'<p></p>'+(host()?'<button id="start" style="width:100%" '+(state.players.length<2?'disabled':'')+'>開始遊戲</button>':'<p class="hint">等待房主開始…</p>')+'</div>';
   }else if(phase==='prompt'){
-    html+='<div class="card">'+timer+'<div class="progress"><i style="width:'+submitted/humans.length*100+'%"></i></div><p class="hint">'+submitted+'/'+humans.length+' 位玩家已送出</p><div class="prompt-layout"><div>'+image(state.scene.image,'原圖','target')+'</div><div><h2>重現這張圖</h2><p class="hint">用中文描述看見的十項元素，同義詞不重複計分。</p>'+(myPlayer()?.submitted?'<p>✓ 已送出，等待其他玩家</p>':'<label for="prompt">你的 Prompt</label><textarea id="prompt" maxlength="500" rows="6" placeholder="描述你看見的畫面…">'+esc(draft)+'</textarea><p class="hint" id="count">'+draft.length+'/500 字</p><button id="submit" style="width:100%">送出 Prompt</button>')+'</div></div></div><div class="card">'+playersHtml()+'</div>';
+    html+='<div class="card">'+timer+'<div class="progress"><i style="width:'+submitted/humans.length*100+'%"></i></div><p class="hint">'+submitted+'/'+humans.length+' 位玩家已送出 · 全部送出就立刻開始生圖</p>'+statusList('prompt')+'<div class="prompt-layout"><div>'+image(state.scene.image,'原圖','target')+'</div><div><h2>重現這張圖</h2><p class="hint">用中文描述看見的十項元素，同義詞不重複計分。</p>'+(myPlayer()?.submitted?'<p>✓ 已送出，等待其他玩家</p>':'<label for="prompt">你的 Prompt</label><textarea id="prompt" maxlength="500" rows="6" placeholder="描述你看見的畫面…">'+esc(draft)+'</textarea><p class="hint" id="count">'+draft.length+'/500 字</p><button id="submit" style="width:100%">送出 Prompt</button>')+'</div></div></div><div class="card">'+playersHtml()+'</div>';
   }else if(phase==='generating'){
     const g=state.generation;
-    html+='<div class="card">'+timer+'<h2>正在生成作品</h2><p class="hint">'+g.done+' / '+g.total+' 已處理 · 稍後公布文字命中結果</p><div class="progress"><i style="width:'+g.done/Math.max(1,g.total)*100+'%"></i></div>'+image(state.scene.image,'原圖','target')+'</div>';
+    html+='<div class="card">'+timer+'<h2>正在生成作品</h2><p class="hint">'+g.done+' / '+g.total+' 已處理 · 稍後公布文字命中結果</p><div class="progress"><i style="width:'+g.done/Math.max(1,g.total)*100+'%"></i></div>'+statusList('generating')+image(state.scene.image,'原圖','target')+'</div>';
   }else if(phase==='scored'||phase==='finished'){
     if(phase==='finished' && state.champions.length)html+='<div class="card champion">🏆 '+(state.champions.length>1?'並列冠軍':'冠軍')+'：'+state.champions.map(p=>esc(p.name)).join('、')+' · '+state.champions[0].score+' 分</div>';
-    html+='<div class="card"><h2>第 '+state.round+' 回合結果 · '+esc(state.scene.title)+'</h2>'+image(state.scene.image,'原圖','target')+'<p class="hint">'+(state.roundMode==='unranked'?'無人投稿，本輪不計分。':'每項 10 分，圖片不影響名次。')+'</p></div><div class="grid">'+state.results.map(resultCard).join('')+'</div>'+leaderboard()+'<div class="card">'+(host()?'<button style="width:100%" id="'+(phase==='finished'?'reset':'next')+'">'+(phase==='finished'?'回到大廳再玩一局':'下一回合')+'</button>':'<p class="hint">等待房主繼續…</p>')+'</div>';
+    html+='<div class="card"><h2>第 '+state.round+' 回合結果 · '+esc(state.scene.title)+'</h2>'+image(state.scene.image,'原圖','target')+(state.scene.prompt?'<div class="answer-prompt"><strong>題目 Prompt</strong><p>'+esc(state.scene.prompt)+'</p><p class="hint">'+(state.scene.generated?'題目圖就是用這段 Prompt 生成的。':'本題為實拍照片，這段是對照用的參考描述。')+'</p></div>':'')+'<p class="hint">'+(state.roundMode==='unranked'?'無人投稿，本輪不計分。':'每項 10 分，圖片不影響名次。')+'</p></div><div class="grid">'+state.results.map(resultCard).join('')+'</div>'+leaderboard()+'<div class="card">'+(host()?'<button style="width:100%" id="'+(phase==='finished'?'reset':'next')+'">'+(phase==='finished'?'回到大廳再玩一局':'下一回合')+'</button>':'<p class="hint">等待房主繼續…</p>')+'</div>';
   }
   if(state.diagnostics?.length){
     const names={'prompt-open':'開始投稿','image-start':'開始生圖','image-complete':'生圖完成','prompt-scored':'文字計分完成','no-submissions':'無有效投稿'};
