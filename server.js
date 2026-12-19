@@ -49,7 +49,7 @@ function publicState(room, viewer) {
     code: room.code, diagnosticId:room.trace, hostId: room.hostId, phase: room.phase, round: room.round, roundsTotal: room.roundsTotal,
     deadline: room.deadline, serverNow: Date.now(), roundMode: room.roundMode, roundFailure:room.roundFailure,
     diagnostics: room.diagnostics,
-    generation: room.phase === 'generating' ? {done: [...room.submissions.values()].filter(s=>s.prompt && s.status !== 'pending').length, total: [...room.submissions.values()].filter(s=>s.prompt).length} : null,
+    generation: room.phase === 'generating' ? {done: [...room.submissions.values()].filter(s=>s.prompt && !['pending','no-image'].includes(s.status)).length, total: [...room.submissions.values()].filter(s=>s.prompt && s.status!=='no-image').length} : null,
     players: room.players.map(p => ({id:p.id,name:p.name,bot:p.bot,score:p.score,wins:p.wins,online:p.online,left:!!p.left,submitted:room.submissions.has(p.id),
       imageStatus: room.phase==='generating' ? (room.submissions.get(p.id)?.prompt ? room.submissions.get(p.id).status : 'skipped') : undefined})),
     scene: room.scene ? {title:scored ? room.scene.title : '原圖', generated:!!room.sceneImage,
@@ -113,20 +113,28 @@ async function reveal(room) {
     entry.hits=hits;
     entry.misses=room.scene.keywords.map(group=>group[0]).filter(label=>!hits.includes(label));
   }
+  // Computer players are scored but never get an image, to save the image-generation quota for people.
+  const bots=new Set(room.players.filter(p=>p.bot).map(p=>p.id));
+  const drawn=[];
+  for(const [pid,s] of room.submissions){
+    if(!s.prompt)continue;
+    if(bots.has(pid))s.status='no-image';else drawn.push(s);
+  }
+  if(!drawn.length)return settle(room,'prompt');
   room.phase='generating';
-  record(room,'image-start',{count:entries.length});
+  record(room,'image-start',{count:drawn.length});
   const generation=new AbortController(); room.generation=generation;
   setTimer(room,GENERATE_SECONDS,()=>generation.abort());
   broadcast(room);
-  await Promise.all(entries.map(async s=>{
+  await Promise.all(drawn.map(async s=>{
     try {s.image=await generateImage(s.prompt,room.code+room.round+s.entryId,generation.signal);s.status='ready';}
     catch(e){s.status='failed';s.failure=/^(?:generation-timeout|provider-[a-z-]+|provider-http-[1-5][0-9]{2})$/.test(e?.code||'')?e.code:'provider-error';}
     if(room.generation===generation)broadcast(room);
   }));
   if(room.generation!==generation)return;
   stopTimer(room);
-  const ready=entries.filter(s=>s.image).length;
-  record(room,'image-complete',{count:entries.length,ready,failed:entries.length-ready,causes:[...new Set(entries.filter(s=>s.failure).map(s=>s.failure))]});
+  const ready=drawn.filter(s=>s.image).length;
+  record(room,'image-complete',{count:drawn.length,ready,failed:drawn.length-ready,causes:[...new Set(drawn.filter(s=>s.failure).map(s=>s.failure))]});
   settle(room,'prompt');
 }
 function settle(room,mode,reason=null){
