@@ -6,7 +6,7 @@ const games=Object.freeze({
   'disaster-press':require('./games/disaster-press'),
   'craft-relay':require('./games/craft-relay')
 });
-const WIDTH=5,ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',MAX_BODY=350000;
+const WIDTH=5,ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',MAX_BODY=350000,MAX_BACKLOG=4000000;
 const err=(status,message)=>Object.assign(new Error(message),{status});
 function send(res,code,data){
   res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
@@ -44,7 +44,11 @@ function createParty({ai=createIA(),rooms=new Map(),reserved=()=>false}={}){
   function broadcast(r){
     r.active=Date.now();
     for(const c of r.clients){
-      if(c.res.destroyed||!c.res.write('data: '+JSON.stringify(publicState(r,c.player))+'\n\n'))c.res.destroy();
+      // write() returning false is normal backpressure (states with drawings exceed 16 KB); only drop a client
+      // whose unsent backlog keeps growing, i.e. one that has stopped reading.
+      if(c.res.destroyed)continue;
+      c.res.write('data: '+JSON.stringify(publicState(r,c.player))+'\n\n');
+      if(c.res.writableLength>MAX_BACKLOG)c.res.destroy();
     }
   }
   function phaseStamp(r){return [r.state.phase,r.state.round,r.state.step,r.state.turn,r.state.stage].join(':');}

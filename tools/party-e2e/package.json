@@ -1,0 +1,15 @@
+{
+  "name": "prompt-clash-party-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Browser end-to-end acceptance for the three party-gallery games (dev tool, not a runtime dependency)",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node party-e2e.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}
