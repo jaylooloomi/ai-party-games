@@ -1,7 +1,7 @@
 'use strict';
 (() => {
  const games=[
-  {tag:'01 · 看圖與提示詞',title:'生圖對決',desc:'看圖寫提示詞，猜中十項畫面元素。每項 10 分，依文字計分。',href:'/prompt-clash'},
+  {tag:'01 · 看圖與提示詞',title:'生圖對決',desc:'看同一張圖，用提示詞重現它。',href:'/prompt-clash'},
   {tag:'02 · 默契猜圖',title:'只有隊友懂',desc:'看同一份線索，看看人和 AI 會怎麼猜。也能和電腦隊友單人練習。',href:'/party/only-teammates'},
   {tag:'03 · 找出 AI',title:'AI 災難記者會',desc:'寫出荒謬的應變方案，猜猜哪一條是 AI 寫的，再看各方案的下場。',href:'/party/disaster-press'},
   {tag:'04 · 配方挑戰',title:'造物接力',desc:'用同樣材料，在三步內造出指定的怪東西。可以單人，也能兩隊接力。',href:'/party/craft-relay'}
@@ -74,10 +74,10 @@
    }
    role(s.host);
    q('entry').hidden=true;q('waiting').hidden=false;
-   q('number').textContent=s.players.length+' / 12';
+   q('number').textContent='● '+s.players.length+' 人已加入';
    q('members').replaceChildren(...s.players.map((p,i)=>{
      const el=document.createElement('li');
-     el.textContent=p.name+(i===0?' ♛':'')+(p.id===s.playerId?'（你）':'');
+     el.textContent=p.name+(i===0?' ・ 主持':p.id===s.playerId?'（你）':'');
      if(p.bot)el.className='bot';
      return el;
    }));
