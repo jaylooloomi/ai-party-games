@@ -1,5 +1,7 @@
 <h1 align="center">AI Party Games 🎮</h1>
 
+Select **English** or **繁體中文** at the top of the lobby or any game. Each browser remembers its own choice. Players can use different menus in the same room. Player submissions stay in their original language.
+
 <p align="center"><b>Same image, different prompts. Describe a reference, draw clues, pitch a disaster plan, or race to craft a target.</b></p>
 
 <p align="center">
@@ -7,7 +9,7 @@
   <a href="package.json"><img src="https://img.shields.io/badge/version-1.1.0-8a63d2" alt="Version 1.1.0"></a>
   <img src="https://img.shields.io/badge/platform-desktop%20%7C%20mobile%20browser-087e8b" alt="Runs in desktop and mobile browsers">
   <img src="https://img.shields.io/badge/node-22%20%7C%2024-339933" alt="Node.js 22 or 24">
-  <img src="https://img.shields.io/badge/tests-77%20passing-brightgreen" alt="77 Node tests passing locally on 2026-12-20">
+  <img src="https://img.shields.io/badge/tests-80%20passing-brightgreen" alt="80 Node tests passing locally on 2026-12-20">
   <a href="README.zh-TW.md"><img src="https://img.shields.io/badge/lang-繁體中文-green" alt="Read in Traditional Chinese"></a>
 </p>
 
@@ -63,7 +65,7 @@ Other useful environment variables (see `server.js` and [docs/festival-host.md](
 
 Only results that are recorded in this repository are listed here.
 
-- **Automated tests.** `npm test` passed 77 of 77 tests locally on 2026-12-20. The suite does not call a live image provider.
+- **Automated tests.** `npm test` passed 80 of 80 tests locally on 2026-12-20. The suite does not call a live image provider.
 - **Phone-sized browser run.** `tools/party-e2e` drives two 390 px phone browsers through all three new games to completion. It records 82 checks that pass, run twice ([docs/party-gallery/README.md](docs/party-gallery/README.md)).
 - **Local image generation timing.** A single Antigravity image took 49 seconds in one local run. Two images in a two-player round both finished within 37 seconds in another run ([docs/festival-host.md](docs/festival-host.md)).
 

@@ -1,5 +1,7 @@
 <h1 align="center">AI Party Games · AI 團康遊戲館 🎮</h1>
 
+在首頁或任一遊戲上方可切換 **English** 與 **繁體中文**。每個瀏覽器會記住自己的選擇，同房玩家可以使用不同語言。玩家提交的內容保留原文。
+
 <p align="center"><b>看同一張圖，寫出不同的提示詞。也可以描述題圖、畫線索、提出救災方案，或比賽合成目標。</b></p>
 
 <p align="center">
@@ -7,7 +9,7 @@
   <a href="package.json"><img src="https://img.shields.io/badge/version-1.1.0-8a63d2" alt="版本 1.1.0"></a>
   <img src="https://img.shields.io/badge/platform-桌機%20%7C%20手機瀏覽器-087e8b" alt="可在桌機與手機瀏覽器執行">
   <img src="https://img.shields.io/badge/node-22%20%7C%2024-339933" alt="Node.js 22 或 24">
-  <img src="https://img.shields.io/badge/tests-77%20passing-brightgreen" alt="2026-12-20 本機 77 項 Node 測試通過">
+  <img src="https://img.shields.io/badge/tests-80%20passing-brightgreen" alt="2026-12-20 本機 80 項 Node 測試通過">
   <a href="README.md"><img src="https://img.shields.io/badge/lang-English-informational" alt="Read in English"></a>
 </p>
 
@@ -63,7 +65,7 @@ npm start
 
 以下只列出本倉庫有記錄的結果。
 
-- **自動化測試。** 2026-12-20 本機執行 `npm test`，77 項全數通過。測試不呼叫正式生圖服務。
+- **自動化測試。** 2026-12-20 本機執行 `npm test`，80 項全數通過。測試不呼叫正式生圖服務。
 - **手機尺寸瀏覽器測試。** `tools/party-e2e` 用兩個 390 px 手機瀏覽器，把三款新遊戲各玩到結束；記錄為 82 項檢查全數通過，連跑兩次（見 [docs/party-gallery/README.md](docs/party-gallery/README.md)）。
 - **本機生圖時間。** 單張 Antigravity 生圖在一次本機實測中用了 49 秒；另一次雙人局中，兩張圖都在 37 秒內完成（見 [docs/festival-host.md](docs/festival-host.md)）。
 

@@ -77,7 +77,7 @@
    q('number').textContent='● '+s.players.length+' 人已加入';
    q('members').replaceChildren(...s.players.map((p,i)=>{
      const el=document.createElement('li');
-     el.textContent=p.name+(i===0?' ・ 主持':p.id===s.playerId?'（你）':'');
+     const name=document.createElement('span');name.translate=!!p.bot;name.textContent=p.name;el.append(name,(i===0?' ・ 主持':p.id===s.playerId?'（你）':''));
      if(p.bot)el.className='bot';
      return el;
    }));
@@ -85,7 +85,7 @@
    q('add-bot').disabled=s.players.length>=12;
    q('remove-bot').disabled=!bots;
    if(!s.host)notice('房間 '+s.code+' · 等待主持人開始遊戲');
-   else if(q('notice').textContent.includes('重新連線'))notice('');
+   else if(/重新連線|Reconnecting/.test(q('notice').textContent))notice('');
    if(s.host&&!q('qr').src&&!q('qr').dataset.loading){
      q('qr').dataset.loading='1';
      api('qr').then(({qr,invite})=>{

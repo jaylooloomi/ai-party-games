@@ -74,7 +74,7 @@
   .answer-prompt{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#2d2342;border-left:4px solid #ffb340}
   .answer-prompt p{margin:6px 0 0;line-height:1.6}
 </style>
-</head>
+<link rel="stylesheet" href="/i18n.css"><script defer src="/i18n.js"></script></head>
 <body>
 <div class="wrap">
   <a href="/" class="hint">← AI 團康遊戲</a><h1>生圖<span class="clash">對決</span></h1>
@@ -138,21 +138,27 @@ function renderHome(){
   connectButton('create',btn=>enter(true,btn));connectButton('join',btn=>enter(false,btn));
 }
 function playersHtml(){
-  return '<div class="players">'+state.players.map(p=>'<span class="chip '+(p.online?'':'off')+'"><span class="dot">●</span> '+esc(p.name)+(p.id===state.hostId?' 👑':'')+(p.id===me.playerId?'（你）':'')+' · '+p.score+' 分'+(state.phase==='prompt'&&p.submitted?' ✓':'')+'</span>').join('')+'</div>';
+  return '<div class="players">'+state.players.map(p=>'<span class="chip '+(p.online?'':'off')+'"><span class="dot">●</span> '+'<span translate="no">'+esc(p.name)+'</span>'+(p.id===state.hostId?' 👑':'')+(p.id===me.playerId?'（你）':'')+' · '+p.score+' 分'+(state.phase==='prompt'&&p.submitted?' ✓':'')+'</span>').join('')+'</div>';
 }
-function resultCard(r){
+function resultCard(r,labelsEn={}){
   const count=r.roundPoints;
   const score=r.judgment?'AI · '+count+' 分':count===null?'未投稿':r.hits.length+'/10 · '+count+' 分';
-  const list=items=>esc(items.join('、')||'無');
+  const list=items=>{
+    if(!items.length)return '無';
+    const original=esc(items.join('、'));
+    if(!labelsEn[items[0]])return original;
+    const english=esc(items.map(x=>labelsEn[x]||x).join(', '));
+    return '<span data-en="'+english+'">'+original+'</span>';
+  };
   const details=r.judgment?'<p>'+esc(r.judgment.reason)+'</p>':count===null?'':'<p>命中 · '+list(r.hits)+'</p><p class="hint">未命中 · '+list(r.misses)+'</p>';
   const artwork=r.imageUrl?image(r.imageUrl,'生成圖'):r.imageStatus==='failed'
     ?'<div class="image-error">'+(r.imageFailure==='provider-quota'?'Antigravity 生圖額度暫時用完，文字照常計分':'生圖失敗或未啟用，文字照常計分')+'</div>':r.imageStatus==='no-image'?'<div class="image-error">電腦玩家不生圖，文字照常計分</div>':'';
   return '<article class="work '+(r.winner?'winner':'')+'">'+artwork+
-    '<div class="body"><b>'+(r.winner?'👑 ':'')+esc(r.name)+' · '+score+
+    '<div class="body"><b>'+(r.winner?'👑 ':'')+'<span translate="no">'+esc(r.name)+'</span>'+' · '+score+
     '</b><p class="prompt">'+esc(r.prompt)+'</p>'+details+'</div></article>';
 }
 function leaderboard(){
-  return '<div class="card"><h3>排行榜</h3><table><thead><tr><th>排名</th><th>玩家</th><th>勝場</th><th>累計分數</th></tr></thead><tbody>'+[...state.players].sort((a,b)=>b.score-a.score).map((p,i,all)=>'<tr><td>'+(1+all.findIndex(q=>q.score===p.score))+'</td><td>'+esc(p.name)+'</td><td>'+p.wins+'</td><td><b>'+p.score+'</b></td></tr>').join('')+'</tbody></table></div>';
+  return '<div class="card"><h3>排行榜</h3><table><thead><tr><th>排名</th><th>玩家</th><th>勝場</th><th>累計分數</th></tr></thead><tbody>'+[...state.players].sort((a,b)=>b.score-a.score).map((p,i,all)=>'<tr><td>'+(1+all.findIndex(q=>q.score===p.score))+'</td><td>'+'<span translate="no">'+esc(p.name)+'</span>'+'</td><td>'+p.wins+'</td><td><b>'+p.score+'</b></td></tr>').join('')+'</tbody></table></div>';
 }
 function render(){
   clearInterval(tick);
@@ -172,7 +178,7 @@ function render(){
   const statusList=kind=>'<ul class="status-list">'+state.players.filter(p=>!p.left).map(p=>{
     const s=kind==='prompt'?(p.submitted?['done','✅ 已送出']:['wait','✍️ 撰寫中'])
       :({pending:['wait','🎨 生成中'],ready:['done','✅ 完成'],failed:['fail','⚠️ 生圖失敗'],'no-image':['skip','🤖 不生圖']}[p.imageStatus]||['skip','— 未投稿']);
-    return '<li class="'+s[0]+'"><span>'+esc(p.name)+(p.id===me.playerId?'（你）':'')+'</span><span>'+s[1]+'</span></li>';
+    return '<li class="'+s[0]+'"><span>'+'<span translate="no">'+esc(p.name)+'</span>'+(p.id===me.playerId?'（你）':'')+'</span><span>'+s[1]+'</span></li>';
   }).join('')+'</ul>';
   let html=bar;
   if(phase==='lobby'){
@@ -183,8 +189,8 @@ function render(){
     const g=state.generation;
     html+='<div class="card">'+timer+'<h2>'+(state.diagnostics.at(-1)?.event==='judge-start'?'AI 評分中':'正在生成作品')+'</h2><p class="hint">'+g.done+' / '+g.total+' 已處理 · 稍後公布結果</p><div class="progress"><i style="width:'+g.done/Math.max(1,g.total)*100+'%"></i></div>'+statusList('generating')+image(state.scene.image,'原圖','target')+'</div>';
   }else if(phase==='scored'||phase==='finished'){
-    if(phase==='finished' && state.champions.length)html+='<div class="card champion">🏆 '+(state.champions.length>1?'並列冠軍':'冠軍')+'：'+state.champions.map(p=>esc(p.name)).join('、')+' · '+state.champions[0].score+' 分</div>';
-    html+='<div class="card"><h2>第 '+state.round+' 回合結果 · '+esc(state.scene.title)+'</h2>'+image(state.scene.image,'原圖','target')+(state.scene.prompt?'<div class="answer-prompt"><strong>題目 Prompt</strong><p>'+esc(state.scene.prompt)+'</p><p class="hint">'+(state.scene.generated?'題目圖就是用這段 Prompt 生成的。':'本題為實拍照片，這段是對照用的參考描述。')+'</p></div>':'')+'<p class="hint">'+(state.roundMode==='unranked'?'無人投稿，本輪不計分。':state.roundMode==='vision'?'AI 依圖片相似度評分。':state.vision?'AI 評分未完成，全員改用文字計分。':'每項 10 分，圖片不影響名次。')+'</p></div><div class="grid">'+state.results.map(resultCard).join('')+'</div>'+leaderboard()+'<div class="card">'+(host()?'<button style="width:100%" id="'+(phase==='finished'?'reset':'next')+'">'+(phase==='finished'?'回到大廳再玩一局':'下一回合')+'</button>':'<p class="hint">等待房主繼續…</p>')+'</div>';
+    if(phase==='finished' && state.champions.length)html+='<div class="card champion">🏆 '+(state.champions.length>1?'並列冠軍':'冠軍')+'：'+state.champions.map(p=>'<span translate="no">'+esc(p.name)+'</span>').join('、')+' · '+state.champions[0].score+' 分</div>';
+    html+='<div class="card"><h2>第 '+state.round+' 回合結果 · '+esc(state.scene.title)+'</h2>'+image(state.scene.image,'原圖','target')+(state.scene.prompt?'<div class="answer-prompt"><strong>題目 Prompt</strong><p data-en="'+esc(state.scene.promptEn)+'">'+esc(state.scene.prompt)+'</p><p class="hint">'+(state.scene.generated?'題目圖就是用這段 Prompt 生成的。':'本題為實拍照片，這段是對照用的參考描述。')+'</p></div>':'')+'<p class="hint">'+(state.roundMode==='unranked'?'無人投稿，本輪不計分。':state.roundMode==='vision'?'AI 依圖片相似度評分。':state.vision?'AI 評分未完成，全員改用文字計分。':'每項 10 分，圖片不影響名次。')+'</p></div><div class="grid">'+state.results.map(r=>resultCard(r,state.scene.labelsEn)).join('')+'</div>'+leaderboard()+'<div class="card">'+(host()?'<button style="width:100%" id="'+(phase==='finished'?'reset':'next')+'">'+(phase==='finished'?'回到大廳再玩一局':'下一回合')+'</button>':'<p class="hint">等待房主繼續…</p>')+'</div>';
   }
   if(state.diagnostics?.length){
     const names={'judge-start':'AI 評分中','vision-scored':'AI 評分完成','judge-failed':'AI 評分失敗','prompt-open':'開始投稿','image-start':'開始生圖','image-complete':'生圖完成','prompt-scored':'文字計分完成','no-submissions':'無有效投稿'};
@@ -197,7 +203,7 @@ function render(){
   connectButton('copy',async()=>{const url=location.origin+'/?room='+state.code;try{await navigator.clipboard.writeText(url);$('copy').textContent='✓ 已複製'}catch{window.prompt('複製邀請連結',url)}});
   for(const [id,a] of [['bot','add-bot'],['remove','remove-bot'],['start','start'],['next','next'],['reset','reset']])connectButton(id,b=>action(a,{},b));
   connectButton('submit',b=>{const prompt=$('prompt').value.trim();if(!prompt)return showErr(new Error('先寫一點 Prompt 吧'));action('submit',{prompt},b)});
-  connectButton('leave',async()=>{if(!['lobby','finished'].includes(state.phase)){if(!confirm('本局仍在進行，確定離開？'))return;}
+  connectButton('leave',async()=>{if(!['lobby','finished'].includes(state.phase)){if(!confirm(window.partyText('本局仍在進行，確定離開？')))return;}
     try{await request(roomPath()+'/leave',{token:me.token});clearSession()}catch(e){showErr(e)}});
   if($('timer')&&state.deadline){const update=()=>{const remaining=Math.max(0,Math.ceil((state.deadline-Date.now()-clockOffset)/1000));$('timer').textContent=remaining+' 秒';$('timer').classList.toggle('urgent',remaining<=10)};update();tick=setInterval(update,250)}
 }

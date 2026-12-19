@@ -9,18 +9,18 @@ const PNG_END=Buffer.from([0,0,0,0,73,69,78,68,174,66,96,130]);
 
 // Labels and finite acceptable aliases are private until the server reveals the round.
 const DECK=[
-  ['星期一早上','週一早上','周一早上','星期一早晨'],
+  ['星期一早上','monday morning','週一早上','周一早上','星期一早晨'],
   ['珍珠奶茶','波霸奶茶','boba tea','bubble tea'],
-  ['颱風假','台風假','颱風停班停課'],
-  ['等電梯','等待電梯','等升降機','waiting for an elevator'],
-  ['忘帶鑰匙','忘記帶鑰匙','忘了帶鑰匙'],
+  ['颱風假','typhoon day','typhoon holiday','台風假','颱風停班停課'],
+  ['等電梯','waiting for the elevator','waiting for a lift','等待電梯','等升降機','waiting for an elevator'],
+  ['忘帶鑰匙','forgot my keys','forgot keys','forgotten keys','忘記帶鑰匙','忘了帶鑰匙'],
   ['下班打卡','下班刷卡','下班簽退','clocking out'],
-  ['排隊買早餐','早餐排隊','排早餐隊'],
-  ['停電','斷電','power outage'],
-  ['雨傘開花','雨傘翻面','雨傘被風吹翻','傘被吹翻'],
-  ['找不到遙控器','遙控器不見','遙控器不見了'],
-  ['吃火鍋','煮火鍋','火鍋','hot pot'],
-  ['捷運坐過站','捷運搭過站','坐過站','搭過站']
+  ['排隊買早餐','queuing for breakfast','waiting in line for breakfast','早餐排隊','排早餐隊'],
+  ['停電','blackout','斷電','power outage'],
+  ['雨傘開花','inside-out umbrella','umbrella flipped inside out','雨傘翻面','雨傘被風吹翻','傘被吹翻'],
+  ['找不到遙控器','lost remote','lost remote control','missing remote','遙控器不見','遙控器不見了'],
+  ['吃火鍋','eating hot pot','煮火鍋','火鍋','hot pot'],
+  ['捷運坐過站','missed my stop','missed stop','捷運搭過站','坐過站','搭過站']
 ];
 // A scripted teammate for solo practice, labelled as such in the public view.
 const SOLO_CLUES=new Map([

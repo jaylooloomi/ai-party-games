@@ -55,7 +55,8 @@ function publicState(room, viewer) {
       imageStatus: room.phase==='generating' ? (room.submissions.get(p.id)?.prompt ? room.submissions.get(p.id).status : 'skipped') : undefined})),
     scene: room.scene ? {title:scored ? room.scene.title : '原圖', generated:!!room.sceneImage,
       image:scored && !room.sceneImage ? room.scene.image : "/api/rooms/"+room.code+"/target/"+room.round,
-      ...(scored ? {prompt:room.scene.prompt} : {})} : null,
+      ...(scored ? {prompt:room.scene.prompt,promptEn:room.scene.promptEn,
+        labelsEn:Object.fromEntries(room.scene.keywords.map(group=>[group[0],group.find(word=>/^[a-z]/i.test(word))]))} : {})} : null,
     results: scored ? room.results : [],
     champions: room.phase==='finished' && room.rankedRounds && rank[0].score>0 ? rank.filter(p=>p.score===rank[0].score).map(p=>({name:p.name,score:p.score})) : [],
   };
@@ -198,7 +199,7 @@ async function readBody(req) {
   return data;
 }
 function result(room,p){return {code:room.code,playerId:p.id,token:p.token,state:publicState(room,p)};}
-const assetNames={'/matsuri.webp':['matsuri.webp','image/webp'],'/party.css':['party.css','text/css; charset=utf-8'],'/party.js':['party.js','text/javascript; charset=utf-8'],'/gallery.css':['gallery.css','text/css; charset=utf-8'],'/gallery.js':['gallery.js','text/javascript; charset=utf-8']};
+const assetNames={'/i18n.js':['i18n.js','text/javascript; charset=utf-8'],'/i18n.css':['i18n.css','text/css; charset=utf-8'],'/matsuri.webp':['matsuri.webp','image/webp'],'/party.css':['party.css','text/css; charset=utf-8'],'/party.js':['party.js','text/javascript; charset=utf-8'],'/gallery.css':['gallery.css','text/css; charset=utf-8'],'/gallery.js':['gallery.js','text/javascript; charset=utf-8']};
 const party=createParty({reserved:code=>festival.reserved(code)});
 const festival=require('./lib/festival').createFestival({
   rooms,party,readBody,sendJson,error,

@@ -72,7 +72,16 @@ async function action(kind,input){
 function render(){
   if(!state)return;
   q('entry').hidden=true;q('room').hidden=false;q('title').textContent=state.title;
-  const info=q('lobby');info.replaceChildren(node('strong','房間代號 '+state.code),node('p',state.players.map(x=>x.name+(x.host?'（主持人）':'')).join('、')));
+  const people=node('p');
+  for(const player of state.players){
+    const name=node('span',player.name);
+    name.translate=false;
+    if(people.childNodes.length)people.append(' · ');
+    people.append(name);
+    if(player.host)people.append('（主持人）');
+  }
+  q('lobby').replaceChildren(node('strong','房間代號 '+state.code),people);
+  const info=q('lobby');
   const share=location.origin+location.pathname+'?room='+state.code;
   info.append(button('複製邀請連結',async()=>{try{await navigator.clipboard.writeText(share);q('connection').textContent='邀請連結已複製';}catch{const copy=node('input');copy.readOnly=true;copy.value=share;copy.setAttribute('aria-label','可手動複製的邀請連結');info.append(copy);copy.focus();copy.select();q('connection').textContent='可長按複製網址，或請朋友輸入五碼房間代號';}}),document.createTextNode(' '),button('回首頁／離開',()=>{reset();location.href='/';}));
   const g=state.game; const locked=state.busy||lock;
@@ -82,7 +91,13 @@ function render(){
   q('heading').textContent=g.heading||state.title;
   q('detail').textContent=typeof g.detail==='string'?g.detail:'';
   q('cards').replaceChildren(...(g.cards||[]).map(c=>{
-    const el=node('article',null,'panel');el.append(node('h3',c.title),node('p',c.body));
+    const el=node('article',null,'panel');
+    const title=node('h3',c.title),body=node('p',c.body);
+    const player=state.players.find(p=>p.name===c.title);
+    if(player)title.translate=false;
+    if(slug==='only-teammates' && (player||c.image||c.title==='你的答案'))body.translate=false;
+    if(slug==='disaster-press')body.dataset.plan='true';
+    el.append(title,body);
     if(typeof c.image==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(c.image)){const img=node('img');img.src=c.image;img.alt='本輪畫作';el.append(img);}
     return el;
   }));
