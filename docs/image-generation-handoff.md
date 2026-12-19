@@ -1,3 +1,5 @@
+> **Historical guide only.** Do not enable the legacy provider. The current branch uses ten prompt features, does not route untrusted player input to a signed-in agent, and has only fixed-prompt local Antigravity validation. See [current setup](festival-host.md).
+
 # 圖片對戰：驗收與交接
 
 **現況：** 四款流程已測；AI 相似度模型已用真實圖片驗過。兩次獨立生圖請求隔至少 50 秒，曾取得兩張不同的 JPEG；放到雙人完整對局，曾只生出一張或兩張都收到 HTTP 503，沒有通過真生圖加評分的驗收。隔 50 秒只處理免費服務的頻率限制，不能消除 503。
