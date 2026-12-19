@@ -17,7 +17,8 @@ const PROMPT_SECONDS = int(process.env.PROMPT_SECONDS, 90, 1, 600);
 const LEGACY_PLAYER_LIMIT=12;
 const localFixture = process.env.NODE_ENV==='development' && process.env.PC_AGY_FIXED==='1' && require.main?.filename===path.join(__dirname,'tools','agy-local.cjs');
 // The manual local handoff may wait for two separate one-time approvals.
-const GENERATE_SECONDS = localFixture ? 7200 : int(process.env.GENERATE_SECONDS,45,1,120);
+// agy takes roughly a minute per image, so it gets a longer default and cap.
+const GENERATE_SECONDS = localFixture ? 7200 : process.env.PC_IMAGE_PROVIDER==='agy' ? int(process.env.GENERATE_SECONDS,240,1,600) : int(process.env.GENERATE_SECONDS,45,1,120);
 const MAX_ROOMS = int(process.env.MAX_ROOMS, 30, 1, 1000);
 const rooms = new Map();
 const id = () => crypto.randomBytes(12).toString('hex');
