@@ -64,3 +64,11 @@ test('a compound noun does not imply its shorter component elsewhere',()=>{
   assert.deepEqual(scorePrompt('露營椅和露營椅',DECK[2]).hits,['椅子']);
   assert.deepEqual(scorePrompt('營地裡的露營椅',DECK[2]).hits,['營地','椅子']);
 });
+test('every scene reference prompt covers all ten scored elements',()=>{
+  const {DECK,scorePrompt}=require('../lib/game');
+  for(const scene of DECK){
+    assert.equal(typeof scene.prompt,'string',scene.id);
+    const {hits}=scorePrompt(scene.prompt,scene);
+    assert.equal(hits.length,10,scene.id+' misses '+scene.keywords.map(g=>g[0]).filter(k=>!hits.includes(k)).join('、'));
+  }
+});

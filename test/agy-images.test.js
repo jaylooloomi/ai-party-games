@@ -89,3 +89,28 @@ test('limits concurrent agy runs and aborts queued work on timeout',async()=>{
   ctl.abort();
   await assert.rejects(queued,{code:'generation-timeout'});
 });
+
+test('a quota error is reported as provider-quota and later calls fail fast until the stated reset',async()=>{
+  const brain=fs.mkdtempSync(path.join(os.tmpdir(),'pc-brain-'));
+  let calls=0,clock=1_000_000;
+  const run=async()=>{
+    calls++;
+    const id=crypto.randomUUID(),logs=path.join(brain,id,'.system_generated','logs');
+    fs.mkdirSync(logs,{recursive:true});
+    fs.writeFileSync(path.join(logs,'transcript.jsonl'),JSON.stringify({content:'generate_image returned RESOURCE_EXHAUSTED, HTTP 429: Your quota will reset after 1h2m3s.'})+'\n');
+    return JSON.stringify({status:'SUCCESS',conversation_id:id});
+  };
+  const gen=createAgyGenerator({brainRoot:brain,run,now:()=>clock});
+  await assert.rejects(gen('x'),e=>e.code==='provider-quota'&&e.retryAt===1_000_000+3723000);
+  await assert.rejects(gen('y'),{code:'provider-quota'});
+  assert.equal(calls,1,'no second agy run while the quota is exhausted');
+  clock+=3723000;
+  await assert.rejects(gen('z'),{code:'provider-quota'});
+  assert.equal(calls,2,'tries agy again after the reset time');
+});
+
+test('an empty result without a quota message stays provider-artifact-count',async()=>{
+  const brain=fs.mkdtempSync(path.join(os.tmpdir(),'pc-brain-'));
+  const run=async()=>{const id=crypto.randomUUID();fs.mkdirSync(path.join(brain,id));return JSON.stringify({status:'SUCCESS',conversation_id:id});};
+  await assert.rejects(createAgyGenerator({brainRoot:brain,run})('x'),{code:'provider-artifact-count'});
+});
