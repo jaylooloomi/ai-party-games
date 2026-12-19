@@ -23,5 +23,10 @@
 #number{color:#abf4ff}
 #members{display:flex;flex-wrap:wrap;list-style:none;gap:6px;padding:0;margin:8px 0 0}
 #members li{padding:4px 10px;border-radius:12px;background:#443064;font-size:14px;overflow-wrap:anywhere}
+#members li.bot{background:#2d3f5c;color:#bfe9ff}
+.bot-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.bot-controls button{min-height:40px;padding:6px 14px;border-radius:12px;border:1px solid #70efff88;background:#1d2b45;color:#e8fbff;font:inherit;font-size:15px;cursor:pointer}
+.bot-controls button:disabled{opacity:.45;cursor:default}
+.bot-note{flex-basis:100%;font-size:12px;color:#b9a9d6}
 #start{width:100%;max-width:none;justify-content:center;font-size:19px}
 .arcade-note{display:inline-block;padding:6px;margin:4px}

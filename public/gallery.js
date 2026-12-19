@@ -45,6 +45,7 @@
    q('role').textContent=host?'主持人':'玩家';
    q('picker').hidden=q('arcade-start').hidden=!host;
    q('start').hidden=!host||!me;
+   q('bots').hidden=!host||!me;
  };
  if(join){
    role(false);
@@ -77,8 +78,12 @@
    q('members').replaceChildren(...s.players.map((p,i)=>{
      const el=document.createElement('li');
      el.textContent=p.name+(i===0?' ♛':'')+(p.id===s.playerId?'（你）':'');
+     if(p.bot)el.className='bot';
      return el;
    }));
+   const bots=s.players.filter(p=>p.bot).length;
+   q('add-bot').disabled=s.players.length>=12;
+   q('remove-bot').disabled=!bots;
    if(!s.host)notice('房間 '+s.code+' · 等待主持人開始遊戲');
    else if(q('notice').textContent.includes('重新連線'))notice('');
    if(s.host&&!q('qr').src&&!q('qr').dataset.loading){
@@ -118,6 +123,12 @@
      notice('');render(s);
    }catch(e){notice(e.message)}
    finally{q('create').disabled=false}
+ };
+ for(const action of ['add-bot','remove-bot'])q(action).onclick=async()=>{
+   if(starting||leaving||!me)return;
+   q(action).disabled=true;
+   try{notice('');render(await api(action))}
+   catch(e){notice(e.message);q(action).disabled=false}
  };
  q('start').onclick=async()=>{
    if(starting||leaving)return;
