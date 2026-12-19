@@ -1,4 +1,4 @@
-<h1 align="center">Prompt Clash · AI 團康遊戲館 🎮</h1>
+<h1 align="center">AI Party Games · AI 團康遊戲館 🎮</h1>
 
 <p align="center"><b>看同一張圖，寫出不同的提示詞。也可以描述題圖、畫線索、提出救災方案，或比賽合成目標。</b></p>
 
@@ -17,7 +17,7 @@
 
 ## 使用情境
 
-Prompt Clash 是以 Node.js 架設的派對小遊戲伺服器。主持人打開一個畫面，玩家用手機掃 QR code 加入，大家玩同一回合。
+AI Party Games 是以 Node.js 架設的派對小遊戲伺服器。主持人打開一個畫面，玩家用手機掃 QR code 加入，大家玩同一回合。
 
 - **暖場與團隊遊戲。** 四款遊戲每回合都短，人少時也能用單人練習模式。
 - **練習寫提示詞。** 生圖對決讓玩家描述固定的題圖，計分看提示詞是否涵蓋十項畫面特徵，回饋聚焦在文字本身。
@@ -36,8 +36,8 @@ Prompt Clash 是以 Node.js 架設的派對小遊戲伺服器。主持人打開�
 需要 Node.js 22 或 24。CI 會測試這兩個版本。
 
 ```bash
-git clone https://github.com/jaylooloomi/prompt-clash.git
-cd prompt-clash
+git clone https://github.com/jaylooloomi/ai-party-games.git
+cd ai-party-games
 npm ci --ignore-scripts
 npm start
 # 在主機上開啟 http://localhost:3000
@@ -145,7 +145,7 @@ MIT，依 [`package.json`](package.json) 宣告。目前倉庫沒有 `LICENSE` �
 
 ---
 
-[English README](README.md) · [玩法與設計文件](docs/party-gallery/README.md) · [舊版單款遊戲](https://github.com/jaylooloomi/prompt-clash/tree/108f3f64e4e5b1edb09fdfd40f4c8c507dd5ae06)
+[English README](README.md) · [玩法與設計文件](docs/party-gallery/README.md) · [舊版單款遊戲](https://github.com/jaylooloomi/ai-party-games/tree/108f3f64e4e5b1edb09fdfd40f4c8c507dd5ae06)
 
 ### 選用 AI 看圖評分
 

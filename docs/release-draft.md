@@ -52,5 +52,5 @@ Same image, different prompts: a Node.js party arcade with four short games, pho
 5. **Dockerfile。** 倉庫有 Dockerfile，但這次沒有實際建置驗證。
 6. **首圖與使用情境圖。** 沿用既有的 `docs/screenshots/01-arcade.webp` 作首圖，使用情境段落沿用 02–05 截圖，沒有另外產生圖片。首圖沒有前後對比或吉祥物；若要補，需另行製作，請決定是否要。
 7. **示範 GIF。** 尚未錄製，README 的 Demo 段落目前只有待辦說明。
-8. **專案網址。** README 的安裝步驟使用 `https://github.com/jaylooloomi/prompt-clash.git`，取自 `origin`。若要改用新的公開倉庫網址，請告知。
+8. **專案網址。** README 的安裝步驟使用 `https://github.com/jaylooloomi/ai-party-games.git`，取自 `origin`。若要改用新的公開倉庫網址，請告知。
 9. **舊版連結。** README 底部仍保留舊的單款版本連結（指向 commit `108f3f6`），是否保留請主人決定。

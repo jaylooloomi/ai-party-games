@@ -1,5 +1,5 @@
 {
-  "name": "prompt-clash-party-e2e",
+  "name": "ai-party-games-party-e2e",
   "private": true,
   "version": "1.0.0",
   "description": "Browser end-to-end acceptance for the three party-gallery games (dev tool, not a runtime dependency)",

@@ -1,4 +1,4 @@
-<h1 align="center">Prompt Clash · AI Party Arcade 🎮</h1>
+<h1 align="center">AI Party Games 🎮</h1>
 
 <p align="center"><b>Same image, different prompts. Describe a reference, draw clues, pitch a disaster plan, or race to craft a target.</b></p>
 
@@ -17,7 +17,7 @@
 
 ## Use cases
 
-Prompt Clash is a Node.js server that hosts short party games in a browser. The host opens one screen, players join from their phones by scanning a QR code, and everyone plays the same round.
+AI Party Games is a Node.js server that hosts short party games in a browser. The host opens one screen, players join from their phones by scanning a QR code, and everyone plays the same round.
 
 - **Icebreakers and team games.** Four games with short rounds, and solo practice modes for when a group is small.
 - **Prompt-writing exercises.** Image Duel asks players to describe a fixed reference image. Scoring checks ten visible features in the text, so the feedback is about the words.
@@ -36,8 +36,8 @@ Prompt Clash is a Node.js server that hosts short party games in a browser. The 
 Requires Node.js 22 or 24. The CI workflow tests both versions.
 
 ```bash
-git clone https://github.com/jaylooloomi/prompt-clash.git
-cd prompt-clash
+git clone https://github.com/jaylooloomi/ai-party-games.git
+cd ai-party-games
 npm ci --ignore-scripts
 npm start
 # open http://localhost:3000 on the host machine
@@ -145,7 +145,7 @@ MIT, as declared in [`package.json`](package.json). The repository does not curr
 
 ---
 
-[繁體中文 README](README.zh-TW.md) · [Game design notes](docs/party-gallery/README.md) · [Previous single-game version](https://github.com/jaylooloomi/prompt-clash/tree/108f3f64e4e5b1edb09fdfd40f4c8c507dd5ae06)
+[繁體中文 README](README.zh-TW.md) · [Game design notes](docs/party-gallery/README.md) · [Previous single-game version](https://github.com/jaylooloomi/ai-party-games/tree/108f3f64e4e5b1edb09fdfd40f4c8c507dd5ae06)
 
 ### Optional image scoring
 
