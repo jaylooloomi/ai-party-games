@@ -9,9 +9,14 @@ process.env.GENERATE_SECONDS='2';
 process.env.PROMPT_CLASH_LOG='off';
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aT1sAAAAASUVORK5CYII=','base64');
 const {server,rooms}=require('../server');
+const replies=[];
 let base,provider,requests=[],judgeRequests=0;
 test.before(async()=>{
   provider=http.createServer(async(req,res)=>{
+    if(req.url==='/judge' && replies.length){
+      const score=replies.shift();
+      if(score!==null)return res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({subject:score,composition:20,color:10,style:5,reason:'match'})}}]}));
+    }
     if(req.url==='/judge'){judgeRequests++;res.writeHead(500);return res.end();}
     requests.push(new URL(req.url,'http://localhost').searchParams.get('prompt'));
     if(req.url.includes('HOLD'))await new Promise(resolve=>setTimeout(resolve,150));
@@ -196,4 +201,25 @@ test('generating phase hides both players and tied hits share first place',async
   const final=await until(state,b,'finished');
   assert.equal(final.champions.length,2);
   assert.ok(final.results.every(r=>r.winner && r.roundPoints===10));
+});
+
+test('vision mode ranks images and discards partial results on judge failure',async t=>{
+  const saved={...process.env};
+  t.after(()=>{process.env=saved;});
+  process.env.PC_SCORING='vision';
+  delete process.env.JUDGE_LOCAL_URL;
+  process.env.JUDGE_MODEL='mock';
+  process.env.JUDGE_URL='http://127.0.0.1:'+provider.address().port+'/judge';
+  process.env.IMAGE_URL_TEMPLATE='http://127.0.0.1:'+provider.address().port+'/?prompt={prompt}&seed={seed}';
+  for(const second of [40,null]){
+    replies.push(10,second);
+    const {a,b,act,state}=await setup();
+    await act(a,'start');
+    await act(a,'submit',{prompt:'abc'});
+    await act(b,'submit',{prompt:'xyz'});
+    const s=await until(state,a,'finished');
+    assert.equal(s.roundMode,second?'vision':'prompt');
+    assert.deepEqual(s.results.map(r=>r.roundPoints),second?[75,45]:[0,0]);
+    assert.equal(s.results[0].judgment?.reason,second?'match':undefined);
+  }
 });

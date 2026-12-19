@@ -6,7 +6,8 @@ const crypto = require('node:crypto');
 const { DECK, scorePrompt, botPrompt, shuffledDeck } = require('./lib/game');
 const { generateImage } = require('./lib/images');
 const { createParty } = require('./party/rooms');
-const { readLocalReference } = require('./lib/judge');
+const { readLocalReference, configuration, judgeImage } = require('./lib/judge');
+const visionEnabled=()=>process.env.PC_SCORING==='vision' && !!configuration();
 
 function int(value, fallback, min, max) {
   const n = Number(value);
@@ -48,7 +49,7 @@ function publicState(room, viewer) {
   return {
     code: room.code, diagnosticId:room.trace, hostId: room.hostId, phase: room.phase, round: room.round, roundsTotal: room.roundsTotal,
     deadline: room.deadline, serverNow: Date.now(), roundMode: room.roundMode, roundFailure:room.roundFailure,
-    diagnostics: room.diagnostics,
+    diagnostics: room.diagnostics, vision:visionEnabled() && !room.players.some(p=>p.bot),
     generation: room.phase === 'generating' ? {done: [...room.submissions.values()].filter(s=>s.prompt && !['pending','no-image'].includes(s.status)).length, total: [...room.submissions.values()].filter(s=>s.prompt && s.status!=='no-image').length} : null,
     players: room.players.map(p => ({id:p.id,name:p.name,bot:p.bot,score:p.score,wins:p.wins,online:p.online,left:!!p.left,submitted:room.submissions.has(p.id),
       imageStatus: room.phase==='generating' ? (room.submissions.get(p.id)?.prompt ? room.submissions.get(p.id).status : 'skipped') : undefined})),
@@ -135,16 +136,38 @@ async function reveal(room) {
   stopTimer(room);
   const ready=drawn.filter(s=>s.image).length;
   record(room,'image-complete',{count:drawn.length,ready,failed:drawn.length-ready,causes:[...new Set(drawn.filter(s=>s.failure).map(s=>s.failure))]});
+  if(visionEnabled() && !bots.size && ready===entries.length){
+    const judging=new AbortController();
+    room.generation=judging;
+    setTimer(room,int(process.env.JUDGE_SECONDS,45,1,120),()=>judging.abort());
+    record(room,'judge-start',{count:ready});
+    broadcast(room);
+    try {
+      const ref=room.sceneImage || await readLocalReference(room.scene.image,judging.signal);
+      const config=configuration();
+      const scores=[];
+      // Apply scores only after the entire round has been judged.
+      for(const entry of drawn) scores.push(await judgeImage(config,ref,entry.image,judging.signal));
+      if(room.generation!==judging)return;
+      judging.signal.throwIfAborted();
+      drawn.forEach((entry,i)=>{entry.judgment=scores[i];});
+      return settle(room,'vision');
+    }catch{
+      if(room.generation!==judging)return;
+      record(room,'judge-failed');
+    }
+  }
   settle(room,'prompt');
 }
 function settle(room,mode,reason=null){
   stopTimer(room); room.generation=null; room.roundMode=mode; room.roundFailure=reason;
-  record(room,reason||'prompt-scored',{count:[...room.submissions.values()].filter(s=>s.prompt).length});
+  record(room,reason||(mode==='vision'?'vision-scored':'prompt-scored'),{count:[...room.submissions.values()].filter(s=>s.prompt).length});
   room.results=[...room.submissions].map(([pid,s])=>({
     playerId:pid,name:room.players.find(p=>p.id===pid).name,
     prompt:s.prompt, imageStatus:s.status, imageFailure:s.failure||null,
     imageUrl:s.image?imagePath(room,s):null,hits:s.hits||[], misses:s.misses||[],
-    roundPoints: s.hits ? s.hits.length * 10 : null,
+    judgment:s.judgment,
+    roundPoints: s.judgment?.score ?? (s.hits ? s.hits.length * 10 : null),
     winner:false
   })).sort((a,b)=>(b.roundPoints??-1)-(a.roundPoints??-1));
   const best=room.results[0]?.roundPoints;

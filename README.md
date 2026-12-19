@@ -146,3 +146,7 @@ MIT, as declared in [`package.json`](package.json). The repository does not curr
 ---
 
 [繁體中文 README](README.zh-TW.md) · [Game design notes](docs/party-gallery/README.md) · [Previous single-game version](https://github.com/jaylooloomi/prompt-clash/tree/108f3f64e4e5b1edb09fdfd40f4c8c507dd5ae06)
+
+### Optional image scoring
+
+Set PC_SCORING=vision and configure either JUDGE_LOCAL_URL (loopback /judge) or JUDGE_URL and JUDGE_MODEL (optional JUDGE_API_KEY). This sends the reference and submitted images to the configured judge. Only enable it with a trusted endpoint. JUDGE_SECONDS defaults to 45 for the round. With bots, missing images, an unavailable judge or invalid scores, everyone uses the default ten-feature prompt scoring.

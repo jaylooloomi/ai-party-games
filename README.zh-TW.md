@@ -146,3 +146,7 @@ MIT，依 [`package.json`](package.json) 宣告。目前倉庫沒有 `LICENSE` �
 ---
 
 [English README](README.md) · [玩法與設計文件](docs/party-gallery/README.md) · [舊版單款遊戲](https://github.com/jaylooloomi/prompt-clash/tree/108f3f64e4e5b1edb09fdfd40f4c8c507dd5ae06)
+
+### 選用 AI 看圖評分
+
+設定 PC_SCORING=vision，並指定 JUDGE_LOCAL_URL（本機 /judge），或設定 JUDGE_URL、JUDGE_MODEL 及選用的 JUDGE_API_KEY。題目圖與玩家作品會送往指定的評分服務，請只使用可信任的服務。JUDGE_SECONDS 預設為整輪 45 秒。若有電腦玩家、缺圖、評分服務無法使用或分數無效，全員改用預設的十項文字計分。
