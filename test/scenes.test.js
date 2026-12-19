@@ -60,3 +60,26 @@ test('the reference prompt is hidden while writing and revealed with the result'
     assert.equal(s.scene.prompt,scene.prompt);
   }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
 });
+
+test('computer players are scored but never sent to image generation',async()=>{
+  process.env.PROMPT_CLASH_LOG='off';
+  const {server}=require('../server');
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const host='http://127.0.0.1:'+server.address().port;
+  const post=async(u,b)=>(await fetch(host+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();
+  try{
+    const a=await post('/api/rooms',{name:'甲',rounds:1});
+    const base='/api/rooms/'+a.code;
+    await post(base+'/add-bot',{token:a.token});await post(base+'/add-bot',{token:a.token});
+    await post(base+'/start',{token:a.token});
+    const state=async()=>(await fetch(host+base+'/state?token='+a.token)).json();
+    let s=await state();
+    await post(base+'/submit',{round:s.round,token:a.token,prompt:'雨夜的巷子'});
+    for(let i=0;i<50&&!['scored','finished'].includes((s=await state()).phase);i++)await new Promise(r=>setTimeout(r,100));
+    const bots=s.results.filter(r=>r.name.startsWith('🤖'));
+    assert.equal(bots.length,2);
+    for(const r of bots){assert.equal(r.imageStatus,'no-image');assert.equal(r.imageUrl,null);assert.equal(typeof r.roundPoints,'number');}
+    assert.notEqual(s.results.find(r=>r.name==='甲').imageStatus,'no-image');
+    assert.equal(s.diagnostics.find(d=>d.event==='image-start').count,1,'only the person is sent to image generation');
+  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
+});

@@ -146,7 +146,7 @@ function resultCard(r){
   const list=items=>esc(items.join('、')||'無');
   const details=count===null?'':'<p>命中 · '+list(r.hits)+'</p><p class="hint">未命中 · '+list(r.misses)+'</p>';
   const artwork=r.imageUrl?image(r.imageUrl,'生成圖'):r.imageStatus==='failed'
-    ?'<div class="image-error">'+(r.imageFailure==='provider-quota'?'Antigravity 生圖額度暫時用完，文字照常計分':'生圖失敗或未啟用，文字照常計分')+'</div>':'';
+    ?'<div class="image-error">'+(r.imageFailure==='provider-quota'?'Antigravity 生圖額度暫時用完，文字照常計分':'生圖失敗或未啟用，文字照常計分')+'</div>':r.imageStatus==='no-image'?'<div class="image-error">電腦玩家不生圖，文字照常計分</div>':'';
   return '<article class="work '+(r.winner?'winner':'')+'">'+artwork+
     '<div class="body"><b>'+(r.winner?'👑 ':'')+esc(r.name)+' · '+score+
     '</b><p class="prompt">'+esc(r.prompt)+'</p>'+details+'</div></article>';
@@ -171,7 +171,7 @@ function render(){
   // Who has submitted (prompt phase) or how each player's image is doing (generating phase).
   const statusList=kind=>'<ul class="status-list">'+state.players.filter(p=>!p.left).map(p=>{
     const s=kind==='prompt'?(p.submitted?['done','✅ 已送出']:['wait','✍️ 撰寫中'])
-      :({pending:['wait','🎨 生成中'],ready:['done','✅ 完成'],failed:['fail','⚠️ 生圖失敗']}[p.imageStatus]||['skip','— 未投稿']);
+      :({pending:['wait','🎨 生成中'],ready:['done','✅ 完成'],failed:['fail','⚠️ 生圖失敗'],'no-image':['skip','🤖 不生圖']}[p.imageStatus]||['skip','— 未投稿']);
     return '<li class="'+s[0]+'"><span>'+esc(p.name)+(p.id===me.playerId?'（你）':'')+'</span><span>'+s[1]+'</span></li>';
   }).join('')+'</ul>';
   let html=bar;
