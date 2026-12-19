@@ -58,6 +58,7 @@ npm start
 
 - [手機開房、十特徵計分與本機驗證](docs/festival-host.md)
 - `npm test` 跑自動化測試，不呼叫正式生圖服務。
+- 設定 `PC_IMAGE_PROVIDER=agy` 可改用本機 Antigravity 生圖（預設關閉），說明與風險見 [docs/festival-host.md](docs/festival-host.md)。
 - 房間存在記憶體，伺服器重啟後清空。需要 Node.js 伺服器，不是 GitHub Pages 靜態網站。
 
 [舊版單款遊戲](https://github.com/jaylooloomi/prompt-clash/tree/108f3f64e4e5b1edb09fdfd40f4c8c507dd5ae06) · [玩法與設計文件](docs/party-gallery/README.md)
