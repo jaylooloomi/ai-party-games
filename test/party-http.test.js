@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {once}=require('node:events');
 const {server}=require('../server');
-let base;
+let base;const base_url=()=>base;
 test.before(async()=>{server.listen(0,'127.0.0.1');await once(server,'listening');base='http://127.0.0.1:'+server.address().port;});
 test.after(()=>{server.closeAllConnections();return new Promise(resolve=>server.close(resolve));});
 async function post(path,data){
@@ -107,4 +107,25 @@ test('all three new games can open and advance with one player, with trace logs 
    assert.ok(result.json.log.some(e=>e.event==='action-ok'));
    assert.ok(!JSON.stringify(result.json.log).includes(b.token));
  }
+});test('a large drawing reaches teammates over the live stream without dropping their connection',async()=>{
+ const {path,a,b,action,state}=await pair('only-teammates');
+ assert.equal((await action(a,'start',0)).status,200);
+ // A real canvas PNG is tens of KB: pad a 1x1 PNG with an ancillary chunk before IEND.
+ const base=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aT1sAAAAASUVORK5CYII=','base64');
+ const pad=Buffer.alloc(60000,7),chunk=Buffer.concat([Buffer.alloc(4),Buffer.from('teXt'),pad,Buffer.alloc(4)]);chunk.writeUInt32BE(pad.length,0);
+ const img='data:image/png;base64,'+Buffer.concat([base.subarray(0,-12),chunk,base.subarray(-12)]).toString('base64');
+ const h=await state(a);const [artist]=h.game.heading.includes('只有你看得到')?[a]:[b];
+ const watcher=artist===a?b:a;
+ const stream=await fetch(base_url()+path+'/events?token='+watcher.token);
+ const reader=stream.body.getReader();let text='';
+ await reader.read();
+ assert.equal((await action(artist,'submit',(await state(artist)).stage,{image:img,hint:'測試'})).status,200);
+ const deadline=Date.now()+3000;
+ while(!text.includes(img.slice(-200))&&Date.now()<deadline){
+   const {value,done}=await reader.read();
+   assert.ok(!done,'server closed the teammate stream while sending the drawing');
+   text+=Buffer.from(value).toString();
+ }
+ assert.ok(text.includes(img.slice(-200)));
+ await reader.cancel();
 });
