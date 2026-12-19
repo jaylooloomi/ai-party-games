@@ -3,8 +3,10 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { scorePrompt, botPrompt, shuffledDeck, settleRound, shuffle } = require('./lib/game');
+const { DECK, scorePrompt, botPrompt, shuffledDeck } = require('./lib/game');
 const { generateImage } = require('./lib/images');
+const { createParty } = require('./party/rooms');
+const { readLocalReference } = require('./lib/judge');
 
 function int(value, fallback, min, max) {
   const n = Number(value);
@@ -12,8 +14,10 @@ function int(value, fallback, min, max) {
 }
 const PORT = int(process.env.PORT, 3000, 0, 65535);
 const PROMPT_SECONDS = int(process.env.PROMPT_SECONDS, 90, 1, 600);
-const VOTE_SECONDS = int(process.env.VOTE_SECONDS, 45, 1, 600);
-const GENERATE_SECONDS = int(process.env.GENERATE_SECONDS, 45, 1, 120);
+const LEGACY_PLAYER_LIMIT=12;
+const localFixture = process.env.NODE_ENV==='development' && process.env.PC_AGY_FIXED==='1' && require.main?.filename===path.join(__dirname,'tools','agy-local.cjs');
+// The manual local handoff may wait for two separate one-time approvals.
+const GENERATE_SECONDS = localFixture ? 7200 : int(process.env.GENERATE_SECONDS,45,1,120);
 const MAX_ROOMS = int(process.env.MAX_ROOMS, 30, 1, 1000);
 const rooms = new Map();
 const id = () => crypto.randomBytes(12).toString('hex');
@@ -25,38 +29,30 @@ const auth = (room, value) => typeof value === 'string' && room.players.find(p =
 function roomCode() {
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let code;
-  do { code = Array.from({length:5}, () => chars[crypto.randomInt(chars.length)]).join(''); } while (rooms.has(code));
+  do { code = Array.from({length:5}, () => chars[crypto.randomInt(chars.length)]).join(''); } while (rooms.has(code)||festival.reserved(code));
   return code;
 }
-function newRoom(body) {
-  const host = newPlayer(name(body.name, '房主'));
-  const room = { code: roomCode(), hostId: host.id, players: [host], phase: 'lobby', roundsTotal: int(body.rounds, 3, 1, 10),
-    mode: body.mode === 'practice' ? 'practice' : 'image', roundMode: null, round: 0, deck: [], scene: null,
-    submissions: new Map(), votes: new Map(), results: [], order: [], deadline: null, timer: null, generation: null,
-    clients: new Set(), lastActive: Date.now() };
+function newRoom(body,group) {
+  const host = group?.players[0] || newPlayer(name(body.name, '房主'));
+  const room = { code: group?.code || roomCode(), trace:crypto.randomBytes(5).toString('hex'), hostId: host.id, players: group ? group.players.map(p=>({...newPlayer(p.name),...p})) : [host], phase: 'lobby', roundsTotal: int(body.rounds, 3, 1, DECK.length),
+    roundMode: null, round: 0, deck: [], scene: null,
+    submissions: new Map(), results: [], roundFailure: null, rankedRounds: 0, deadline: null, timer: null, generation: null,
+    clients: new Set(), lastActive: Date.now(), diagnostics: [] };
   rooms.set(room.code, room);
   return {room, player:host};
 }
 function publicState(room, viewer) {
   const scored = ['scored', 'finished'].includes(room.phase);
-  const voting = room.phase === 'vote';
   const rank = [...room.players].sort((a,b) => b.score-a.score || b.wins-a.wins);
   return {
-    code: room.code, hostId: room.hostId, phase: room.phase, round: room.round, roundsTotal: room.roundsTotal,
-    deadline: room.deadline, serverNow: Date.now(), mode: room.mode, roundMode: room.roundMode,
-    generation: room.phase === 'generating' ? {done: [...room.submissions.values()].filter(s=>s.status !== 'pending').length, total: room.submissions.size} : null,
-    players: room.players.map(p => ({id:p.id,name:p.name,bot:p.bot,score:p.score,wins:p.wins,online:p.online,left:!!p.left,submitted:room.submissions.has(p.id),voted:room.votes.has(p.id)})),
-    scene: room.scene ? {title:scored ? room.scene.title : '原圖', image:room.scene.image, keywords:scored ? room.scene.keywords.map(g=>g[0]) : null} : null,
-    submissions: voting ? room.order.map((pid,i) => {
-      const s = room.submissions.get(pid);
-      return { entryId:s.entryId, label:'作品 '+String.fromCharCode(65+i), own:pid===viewer.id,
-        prompt:room.roundMode==='practice' ? s.prompt : null,
-        imageUrl: room.roundMode==='image' && s.image ? imagePath(room,s) : null,
-        eligible: Boolean(s.prompt) };
-    }) : [],
-    myVote: room.submissions.get(room.votes.get(viewer.id))?.entryId || null,
+    code: room.code, diagnosticId:room.trace, hostId: room.hostId, phase: room.phase, round: room.round, roundsTotal: room.roundsTotal,
+    deadline: room.deadline, serverNow: Date.now(), roundMode: room.roundMode, roundFailure:room.roundFailure,
+    diagnostics: room.diagnostics,
+    generation: room.phase === 'generating' ? {done: [...room.submissions.values()].filter(s=>s.prompt && s.status !== 'pending').length, total: [...room.submissions.values()].filter(s=>s.prompt).length} : null,
+    players: room.players.map(p => ({id:p.id,name:p.name,bot:p.bot,score:p.score,wins:p.wins,online:p.online,left:!!p.left,submitted:room.submissions.has(p.id)})),
+    scene: room.scene ? {title:scored ? room.scene.title : '原圖', image:scored ? room.scene.image : "/api/rooms/"+room.code+"/target/"+room.round} : null,
     results: scored ? room.results : [],
-    champions: room.phase==='finished' ? rank.filter(p=>p.score===rank[0].score).map(p=>({name:p.name,score:p.score})) : [],
+    champions: room.phase==='finished' && room.rankedRounds && rank[0].score>0 ? rank.filter(p=>p.score===rank[0].score).map(p=>({name:p.name,score:p.score})) : [],
   };
 }
 function imagePath(room, s) { return '/api/rooms/'+room.code+'/image/'+s.entryId; }
@@ -68,69 +64,83 @@ function broadcast(room) {
     }
   }
 }
+function record(room,event,{count,ready,failed,causes}={}) {
+  // All callers use fixed event names; no IDs, URL, body, prompt, media, auth, or exception text.
+  const entry={scope:'prompt-clash',trace:room.trace,round:room.round,event,at:new Date().toISOString()};
+  if(count!==undefined)entry.count=count;
+  if(ready!==undefined)entry.ready=ready;
+  if(failed!==undefined)entry.failed=failed;
+  if(causes?.length)entry.causes=causes;
+  room.diagnostics.push(entry);
+  if(room.diagnostics.length>16)room.diagnostics.shift();
+  if(process.env.PROMPT_CLASH_LOG !== 'off')console.info(JSON.stringify(entry));
+}
 function stopTimer(room) { clearTimeout(room.timer); room.deadline = null; }
 function setTimer(room, seconds, fn) {
   stopTimer(room); room.deadline = Date.now()+seconds*1000;
   room.timer = setTimeout(fn, seconds*1000); room.timer.unref();
 }
 function startRound(room) {
-  room.round++; room.scene = room.deck[room.round-1]; room.submissions.clear(); room.votes.clear();
-  room.results = []; room.order = []; room.roundMode = null; room.phase='prompt';
+  room.round++; room.scene = room.deck[room.round-1]; room.submissions.clear();
+  room.results = []; room.diagnostics = []; room.roundFailure = null; room.roundMode = null; room.phase='prompt';
+  record(room,'prompt-open',{count:room.players.length});
   for (const p of room.players) if (p.bot) submit(room,p,botPrompt(room.scene));
   setTimer(room,PROMPT_SECONDS,()=>void reveal(room)); broadcast(room);
 }
 function submit(room,player,prompt) {
-  const { score,hits } = scorePrompt(prompt,room.scene);
-  room.submissions.set(player.id,{entryId:id(),prompt,promptScore:score,hits,status:prompt?'pending':'skipped',image:null});
+  room.submissions.set(player.id,{entryId:id(),prompt,status:prompt?'pending':'skipped',image:null});
 }
 async function reveal(room) {
   if (room.phase!=='prompt') return;
   stopTimer(room);
   for (const p of room.players) if (!room.submissions.has(p.id)) submit(room,p,'');
-  room.order = shuffle([...room.submissions.keys()]);
   const entries = [...room.submissions.values()].filter(s=>s.prompt);
-  if (room.mode==='image' && entries.length) {
-    room.phase='generating';
-    const generation = new AbortController(); room.generation = generation;
-    setTimer(room,GENERATE_SECONDS,()=>generation.abort());
-    broadcast(room);
-    await Promise.all(entries.map(async s=>{
-      try { s.image = await generateImage(s.prompt,room.code+room.round+s.entryId,generation.signal); s.status='ready'; }
-      catch { s.status='failed'; }
-      if(room.generation===generation) broadcast(room);
-    }));
-    if(room.generation!==generation || room.phase!=='generating') return;
-    room.generation=null;
-    room.roundMode = entries.every(s=>s.image) ? 'image' : 'practice';
-    if(room.roundMode==='practice') for(const s of entries) s.image=null;
-  } else room.roundMode='practice';
-  room.phase='vote';
-  for(const bot of room.players.filter(p=>p.bot)) {
-    const candidates=shuffle(room.order.filter(pid=>pid!==bot.id && room.submissions.get(pid).prompt));
-    // No claim of image analysis: bots rank keyword matches, with randomized ties.
-    candidates.sort((a,b)=>room.submissions.get(b).promptScore-room.submissions.get(a).promptScore);
-    if(candidates.length) room.votes.set(bot.id,candidates[0]);
+  if (!entries.length) return settle(room,'unranked','no-submissions');
+
+  for(const entry of entries){
+    const {hits}=scorePrompt(entry.prompt,room.scene);
+    entry.hits=hits;
+    entry.misses=room.scene.keywords.map(group=>group[0]).filter(label=>!hits.includes(label));
   }
-  setTimer(room,VOTE_SECONDS,()=>settle(room)); broadcast(room); maybeSettle(room);
-}
-function maybeSettle(room) {
-  if(room.phase!=='vote') return;
-  if(humans(room).every(p=>room.votes.has(p.id) || !room.order.some(pid=>pid!==p.id && room.submissions.get(pid).prompt))) settle(room);
-}
-function settle(room) {
-  if(room.phase!=='vote') return;
-  stopTimer(room);
-  const entries=[...room.submissions].map(([pid,s])=>({
-    playerId:pid, name:room.players.find(p=>p.id===pid).name, prompt:s.prompt, promptScore:s.promptScore, hits:s.hits,
-    imageUrl:room.roundMode==='image' && s.image ? imagePath(room,s):null, votes:[...room.votes.values()].filter(v=>v===pid).length
+  room.phase='generating';
+  record(room,'image-start',{count:entries.length});
+  const generation=new AbortController(); room.generation=generation;
+  setTimer(room,GENERATE_SECONDS,()=>generation.abort());
+  broadcast(room);
+  await Promise.all(entries.map(async s=>{
+    try {s.image=await generateImage(s.prompt,room.code+room.round+s.entryId,generation.signal);s.status='ready';}
+    catch(e){s.status='failed';s.failure=/^(?:generation-timeout|provider-[a-z-]+|provider-http-[1-5][0-9]{2})$/.test(e?.code||'')?e.code:'provider-error';}
+    if(room.generation===generation)broadcast(room);
   }));
-  room.results=settleRound(entries);
-  for(const r of room.results){const p=room.players.find(p=>p.id===r.playerId);p.score+=r.roundPoints;if(r.winner)p.wins++;}
-  room.phase=room.round>=room.roundsTotal?'finished':'scored'; broadcast(room);
+  if(room.generation!==generation)return;
+  stopTimer(room);
+  const ready=entries.filter(s=>s.image).length;
+  record(room,'image-complete',{count:entries.length,ready,failed:entries.length-ready,causes:[...new Set(entries.filter(s=>s.failure).map(s=>s.failure))]});
+  settle(room,'prompt');
+}
+function settle(room,mode,reason=null){
+  stopTimer(room); room.generation=null; room.roundMode=mode; room.roundFailure=reason;
+  record(room,reason||'prompt-scored',{count:[...room.submissions.values()].filter(s=>s.prompt).length});
+  room.results=[...room.submissions].map(([pid,s])=>({
+    playerId:pid,name:room.players.find(p=>p.id===pid).name,
+    prompt:s.prompt, imageStatus:s.status,
+    imageUrl:s.image?imagePath(room,s):null,hits:s.hits||[], misses:s.misses||[],
+    roundPoints: s.hits ? s.hits.length * 10 : null,
+    winner:false
+  })).sort((a,b)=>(b.roundPoints??-1)-(a.roundPoints??-1));
+  const best=room.results[0]?.roundPoints;
+  if(mode!=='unranked' && room.results.some(r=>r.prompt)) room.rankedRounds++;
+  for(const r of room.results){
+    const p=room.players.find(x=>x.id===r.playerId);
+    if(r.roundPoints!==null)p.score+=r.roundPoints;
+    r.winner=r.roundPoints>0 && r.roundPoints===best;
+    if(r.winner)p.wins++;
+  }
+  room.phase=room.round>=room.roundsTotal?'finished':'scored';broadcast(room);
 }
 function reset(room) {
   stopTimer(room); room.generation?.abort(); room.generation=null; room.phase='lobby'; room.round=0; room.scene=null;
-  room.submissions.clear(); room.votes.clear(); room.results=[]; room.order=[]; room.roundMode=null;
+  room.submissions.clear(); room.diagnostics=[]; room.results=[]; room.roundFailure=null; room.rankedRounds=0; room.roundMode=null;
   room.players=room.players.filter(p=>!p.left);for(const p of room.players){p.score=0;p.wins=0;} broadcast(room);
 }
 function sendJson(res,status,obj) {
@@ -146,23 +156,69 @@ async function readBody(req) {
   return data;
 }
 function result(room,p){return {code:room.code,playerId:p.id,token:p.token,state:publicState(room,p)};}
+const assetNames={'/party.css':['party.css','text/css; charset=utf-8'],'/party.js':['party.js','text/javascript; charset=utf-8'],'/gallery.css':['gallery.css','text/css; charset=utf-8'],'/gallery.js':['gallery.js','text/javascript; charset=utf-8']};
+const party=createParty({reserved:code=>festival.reserved(code)});
+const festival=require('./lib/festival').createFestival({
+  rooms,party,readBody,sendJson,error,
+  startImage(group){
+    if(rooms.size>=MAX_ROOMS)return false;
+    const {room}=newRoom({rounds:3},group);
+    room.deck=shuffledDeck();
+    startRound(room);
+    return true;
+  }
+});
 const indexHtml=fs.readFileSync(path.join(__dirname,'public/index.html'));
+const galleryHtml=fs.readFileSync(path.join(__dirname,'public/gallery.html'));
+const referenceCredits=fs.readFileSync(path.join(__dirname,'public/reference-credits.html'));
+const researchHtml=fs.readFileSync(path.join(__dirname,'public/party-research.html'));
+const partyHtml=fs.readFileSync(path.join(__dirname,'public/party.html'));
+const partyAssets=Object.fromEntries(Object.entries(assetNames).map(([route,[file,type]])=>[route,{type,bytes:fs.readFileSync(path.join(__dirname,'public',file))}]));
+function html(res,bytes){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(bytes);}
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   try {
     const url=new URL(req.url,'http://localhost');const parts=url.pathname.split('/').filter(Boolean);
-    if(req.method==='GET'&&['/','/index.html'].includes(url.pathname)){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(indexHtml);}
+    if(await festival.handle(req,res,url))return;
+    if(await party.handle(req,res,url))return;
+    if(req.method==='GET'){
+      if(url.pathname==='/')return html(res,url.searchParams.has('room')?indexHtml:galleryHtml);
+      if(url.pathname==='/party-research')return html(res,researchHtml);
+      if(['/prompt-clash','/index.html'].includes(url.pathname))return html(res,indexHtml);
+      if(/^\/party\/(only-teammates|disaster-press|craft-relay)$/.test(url.pathname))return html(res,partyHtml);
+      if(url.pathname==='/reference-credits')return html(res,referenceCredits);
+      if(/^\/arcade-art\/(01|02|03|04)\.webp$/.test(url.pathname)){
+        const item=path.join(__dirname,'public','arcade-art',path.posix.basename(url.pathname));
+        if(!fs.existsSync(item))return error(res,404,'遊戲卡尚未準備好');
+        res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=3600'});return res.end(fs.readFileSync(item));
+      }
+      if(url.pathname.startsWith('/prompt-clash-assets/')){
+        try{
+          const ref=await readLocalReference(url.pathname);
+          if(!ref)return error(res,404,'找不到題圖');
+          res.writeHead(200,{'Content-Type':ref.type,'Cache-Control':'public, max-age=3600'});return res.end(ref.bytes);
+        }catch{return error(res,404,'找不到題圖');}
+      }
+      const asset=Object.hasOwn(partyAssets,url.pathname)?partyAssets[url.pathname]:null;
+      if(asset){res.writeHead(200,{'Content-Type':asset.type,'Cache-Control':'no-store'});return res.end(asset.bytes);}
+    }
     if(req.method==='GET'&&url.pathname==='/healthz')return sendJson(res,200,{ok:true});
     if(req.method==='POST'&&url.pathname==='/api/rooms'){
-      const body=await readBody(req);if(rooms.size>=MAX_ROOMS)return error(res,503,'房間數已達上限');
+      const body=await readBody(req);if(body.mode!==undefined&&body.mode!=='image')return error(res,400,'Prompt Clash 只支援生圖與提示詞計分');if(rooms.size>=MAX_ROOMS)return error(res,503,'房間數已達上限');
       const {room,player}=newRoom(body);return sendJson(res,201,result(room,player));
     }
     if(parts[0]!=='api'||parts[1]!=='rooms'||!parts[2])return error(res,404,'找不到頁面');
     const room=rooms.get(parts[2].toUpperCase());
     if(!room)return error(res,404,'找不到這個房間代碼');
     const action=parts[3];
+
+    if(req.method==='GET' && action==='target' && room.scene && parts[4]===String(room.round)){
+      const ref=await readLocalReference(room.scene.image);
+      res.writeHead(200,{'Content-Type':ref.type,'Cache-Control':'no-store'});
+      return res.end(ref.bytes);
+    }
     if(req.method==='GET'&&action==='image'){
-      if(!['vote','scored','finished'].includes(room.phase)||room.roundMode!=='image')return error(res,404,'圖片不存在');
+      if(!['scored','finished'].includes(room.phase))return error(res,404,'圖片不存在');
       const s=[...room.submissions.values()].find(s=>s.entryId===parts[4]);
       if(!s?.image)return error(res,404,'圖片不存在');
       res.writeHead(200,{'Content-Type':s.image.type,'Cache-Control':'private, max-age=3600'});return res.end(s.image.bytes);
@@ -182,7 +238,7 @@ const server=http.createServer(async(req,res)=>{
     const body=await readBody(req);
     if(action==='join'){
       if(room.phase!=='lobby')return error(res,409,'遊戲已經開始，等下一局');
-      if(room.players.length>=12)return error(res,409,'房間已滿（最多 12 人）');
+      if(room.players.length>=LEGACY_PLAYER_LIMIT)return error(res,409,'房間已滿（最多 12 人）');
       const p=newPlayer(body.name);room.players.push(p);broadcast(room);return sendJson(res,200,result(room,p));
     }
     const me=auth(room,body.token);
@@ -191,7 +247,7 @@ const server=http.createServer(async(req,res)=>{
     if(action==='add-bot'||action==='remove-bot'){
       if(!host||room.phase!=='lobby')return error(res,403,'只有房主能在大廳管理機器人');
       if(action==='add-bot'){
-        if(room.players.length>=12)return error(res,409,'房間已滿');
+        if(room.players.length>=LEGACY_PLAYER_LIMIT)return error(res,409,'房間已滿');
         const names=['小P','阿提示','生圖俠','關鍵字王','像素君','夢境師'];
         room.players.push(newPlayer('🤖 '+names[room.players.filter(p=>p.bot).length%names.length],true));
       }else{const i=room.players.map(p=>p.bot).lastIndexOf(true);if(i>=0)room.players.splice(i,1);}
@@ -206,12 +262,6 @@ const server=http.createServer(async(req,res)=>{
       if(typeof body.prompt!=='string'||!body.prompt.trim()||body.prompt.length>500)return error(res,400,'請輸入 1–500 字 Prompt');
       submit(room,me,body.prompt.trim());broadcast(room);
       if(humans(room).every(p=>room.submissions.has(p.id)))void reveal(room);
-    }else if(action==='vote'){
-      if(room.phase!=='vote'||body.round!==room.round||Date.now()>=room.deadline)return error(res,409,'本回合投票已結束');
-      if(room.votes.has(me.id))return error(res,409,'已投票');
-      const target=[...room.submissions].find(([pid,s])=>s.entryId===body.entryId&&s.prompt&&pid!==me.id);
-      if(!target)return error(res,400,'無法投給此作品');
-      room.votes.set(me.id,target[0]);broadcast(room);maybeSettle(room);
     }else if(action==='next'){
       if(!host||room.phase!=='scored')return error(res,403,'只有房主能進下一回合');
       startRound(room);
@@ -225,7 +275,6 @@ const server=http.createServer(async(req,res)=>{
       else {
         if(host)room.hostId=humans(room)[0].id;broadcast(room);
         if(room.phase==='prompt'&&humans(room).every(p=>room.submissions.has(p.id)))void reveal(room);
-        maybeSettle(room);
       }
     }else return error(res,404,'找不到操作');
     return sendJson(res,200,{ok:true});

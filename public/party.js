@@ -1,0 +1,127 @@
+'use strict';
+const q=id=>document.getElementById(id);
+const slug=location.pathname.split('/').filter(Boolean)[1];
+const names={'only-teammates':'只有隊友懂','disaster-press':'AI 災難記者會','craft-relay':'造物接力'};
+const key='prompt-clash-party:'+slug;
+const invite=new URLSearchParams(location.search).get('room');
+const api='/api/party/'+encodeURIComponent(slug);
+let me=null,state=null,events=null,draftKey='',lock=false,drawings=new Map();
+try{me=JSON.parse(sessionStorage.getItem(key)||'null');}catch{}
+if(invite&&me?.code!==invite.toUpperCase())me=null;
+q('title').textContent=names[slug]||'團康房間';
+q('code').value=(invite||'').toUpperCase();
+function node(tag,text,cls){
+  const el=document.createElement(tag);
+  if(text)el.textContent=text;
+  if(cls)el.className=cls;
+  return el;
+}
+function button(text,handler){
+  const el=node('button',text,'secondary');el.type='button';el.onclick=handler;return el;
+}
+async function request(path,body){
+  const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(data.error||'連線失敗'),{status:r.status});
+  return data;
+}
+const address=()=>api+'/'+encodeURIComponent(me.code);
+function accept(s){state=s;render();}
+function connect(){
+  events?.close();events=new EventSource(address()+'/events?token='+encodeURIComponent(me.token));
+  events.onopen=()=>q('connection').textContent='● 已連線';
+  events.onmessage=e=>{q('connection').textContent='● 已連線';accept(JSON.parse(e.data));};
+  events.onerror=async()=>{
+    q('connection').textContent='連線中斷，正在重連…';
+    try{await request(address()+'/state?token='+encodeURIComponent(me.token));}
+    catch(e){if([403,404].includes(e.status))reset(e.message);}
+  };
+}
+function reset(error=''){
+  events?.close();events=null;sessionStorage.removeItem(key);me=null;state=null;draftKey='';
+  history.replaceState(null,'',location.pathname);
+  q('entry').hidden=false;q('room').hidden=true;q('problem').textContent=error;
+}
+function drawing(name){
+  const wrap=node('div');const canvas=node('canvas');
+  canvas.width=360;canvas.height=240;canvas.setAttribute('aria-label','在白色方框內畫圖');
+  const ctx=canvas.getContext('2d');const model={canvas,dirty:false};drawings.set(name,model);
+  const clear=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,360,240);model.dirty=false;};
+  clear();
+  let drawingId=null;function point(e){const b=canvas.getBoundingClientRect();return [(e.clientX-b.left)*360/b.width,(e.clientY-b.top)*240/b.height];}
+  canvas.onpointerdown=e=>{if(drawingId!==null)return;drawingId=e.pointerId;canvas.setPointerCapture(e.pointerId);const [x,y]=point(e);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.4,y+.4);ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#211938';ctx.stroke();model.dirty=true;};
+  canvas.onpointermove=e=>{if(drawingId!==e.pointerId)return;ctx.lineTo(...point(e));ctx.stroke();};
+  canvas.onpointerup=canvas.onpointercancel=e=>{if(drawingId===e.pointerId)drawingId=null;};
+  wrap.append(canvas,button('清空畫布',clear));return wrap;
+}
+function field(f){
+  const wrap=node('div');const label=node('label',f.label);label.htmlFor='input-'+f.name;wrap.append(label);
+  if(f.type==='drawing'){wrap.append(drawing(f.name));return wrap;}
+  const input=f.type==='choice'?node('select'):node('textarea');
+  input.name=f.name;input.id=label.htmlFor;
+  if(f.type==='choice')for(const o of f.options||[]){const option=node('option',o.label);option.value=o.value;input.append(option);}
+  else {input.maxLength=f.max||120;input.rows=2;}
+  wrap.append(input);return wrap;
+}
+async function action(kind,input){
+  if(lock||state?.busy)return;lock=true;q('problem').textContent='';render();
+  try{accept(await request(address()+'/'+kind,{token:me.token,stage:state.stage,input}));}
+  catch(e){q('problem').textContent=e.message;}
+  finally{lock=false;render();}
+}
+function render(){
+  if(!state)return;
+  q('entry').hidden=true;q('room').hidden=false;q('title').textContent=state.title;
+  const info=q('lobby');info.replaceChildren(node('strong','房間代號 '+state.code),node('p',state.players.map(x=>x.name+(x.host?'（主持人）':'')).join('、')));
+  const share=location.origin+location.pathname+'?room='+state.code;
+  info.append(button('複製邀請連結',async()=>{try{await navigator.clipboard.writeText(share);q('connection').textContent='邀請連結已複製';}catch{const copy=node('input');copy.readOnly=true;copy.value=share;copy.setAttribute('aria-label','可手動複製的邀請連結');info.append(copy);copy.focus();copy.select();q('connection').textContent='可長按複製網址，或請朋友輸入五碼房間代號';}}),document.createTextNode(' '),button('回首頁／離開',()=>{reset();location.href='/';}));
+  const g=state.game; const locked=state.busy||lock;
+  q('support-id').textContent='診斷編號 '+(state.trace||'尚未建立');
+  const eventNames={'room-created':'開房','player-joined':'玩家加入','action-ok':'操作完成','action-stale':'拒絕舊操作','action-rejected':'操作未完成','ai-start':'請求 AI','ai-ok':'AI 回覆','ai-failed':'AI 未完成','deadline':'到時收卷','deadline-error':'到時未能收卷'};
+  q('support-log').textContent=(state.log||[]).map(x=>new Date(x.at).toLocaleTimeString()+' '+(eventNames[x.event]||x.event)+' · '+x.phase+(x.action?' · '+x.action:'')+(x.operation?' · '+x.operation:'')+(x.status?' · '+x.status:'')+(typeof x.ms==='number'?' · '+x.ms+' ms':'')).join('\n');
+  q('heading').textContent=g.heading||state.title;
+  q('detail').textContent=typeof g.detail==='string'?g.detail:'';
+  q('cards').replaceChildren(...(g.cards||[]).map(c=>{
+    const el=node('article',null,'panel');el.append(node('h3',c.title),node('p',c.body));
+    if(typeof c.image==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(c.image)){const img=node('img');img.src=c.image;img.alt='本輪畫作';el.append(img);}
+    return el;
+  }));
+  const form=q('game-form');
+  const nextKey=String(state.stage)+':'+g.phase+':'+JSON.stringify(g.fields||[]);
+  if(nextKey!==draftKey){
+    draftKey=nextKey;drawings=new Map();form.replaceChildren();
+    if(g.canSubmit){for(const f of g.fields||[])form.append(field(f));form.append(node('button','送出'));}
+  }
+  form.hidden=!g.canSubmit;
+  for(const e of form.querySelectorAll('button,input,select,textarea'))e.disabled=locked;
+  const controls=q('controls');controls.replaceChildren();
+  if(g.phase==='lobby'&&state.host){
+    const b=button('開始遊戲',()=>action('start'));b.disabled=locked||state.players.length<state.minPlayers;controls.append(b);
+    if(state.players.length<state.minPlayers)controls.append(node('p','至少需要 '+state.minPlayers+' 人'));
+  }
+  if(g.canAdvance&&state.host&&g.phase!=='lobby'&&!g.finished){const b=button(g.advanceLabel||'收卷／下一步',()=>action('advance'));b.disabled=locked;controls.append(b);}
+  if(state.busy)controls.append(node('p','處理中…'));
+  if(!state.aiReady&&slug!=='craft-relay')controls.append(node('p','目前未連接 AI，請看遊戲內的練習或不計分提示。'));
+  if(g.finished){controls.append(button('回遊戲館',()=>{reset();location.href='/';}));}
+}
+q('game-form').onsubmit=e=>{
+  e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));
+  for(const [name,item] of drawings){if(!item.dirty){q('problem').textContent='先畫一點線索再送出';return;}data[name]=item.canvas.toDataURL('image/png');}
+  action('submit',data);
+};
+q('entry-form').onsubmit=async e=>{
+  e.preventDefault();if(lock)return;lock=true;q('problem').textContent='';
+  const name=q('name').value,code=q('code').value.trim().toUpperCase();
+  try{
+    const join=e.submitter?.value==='join';
+    if(join&&!/^[A-Z0-9]{5}$/.test(code))throw new Error('請輸入五碼房間代號');
+    const d=await request(join?api+'/'+code+'/join':api,{name});
+    me={code:d.code,token:d.token};sessionStorage.setItem(key,JSON.stringify(me));
+    history.replaceState(null,'',location.pathname+'?room='+me.code);accept(d.state);connect();
+  }catch(e){q('problem').textContent=e.message;}finally{lock=false;render();}
+};
+setInterval(()=>{
+  const deadline=state?.game?.deadline;
+  q('countdown').textContent=deadline?'剩下 '+Math.max(0,Math.ceil((deadline-Date.now())/1000))+' 秒':'';
+},250);
+if(me)request(address()+'/state?token='+encodeURIComponent(me.token)).then(s=>{accept(s);connect();},e=>reset(e.message));

@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100b1f"><title>AI 團康遊戲</title><link rel="stylesheet" href="/party.css"><link rel="stylesheet" href="/gallery.css"></head>
+<body class="arcade"><main class="arcade-shell">
+<header class="arcade-head"><h1>AI 團康遊戲</h1><span id="role">主持人</span></header>
+<form id="entry" class="ticket">
+<label for="nickname" id="name-label">主持人暱稱</label>
+<input id="nickname" maxlength="20" placeholder="主持人" autocomplete="nickname">
+<button id="create">建立房間</button>
+</form>
+<section class="ticket" id="invite" hidden>
+<img id="qr" alt="掃碼加入房間"><div><strong>掃碼加入</strong><p>房號 <b id="room-code"></b></p><a id="share">複製邀請連結</a></div>
+</section>
+<p id="notice" role="status"></p>
+<section id="picker" class="arcade-picker" aria-label="選擇四款遊戲" aria-roledescription="輪播">
+<div class="arcade-console"><p>選一款，開一局</p><span id="arcade-count" aria-live="off">01 / 04</span></div>
+<div class="arcade-deck" id="arcade-deck" tabindex="0" aria-label="用左右方向鍵或滑動選遊戲">
+<button type="button" class="arcade-card art-01" data-card="0" aria-label="01 生圖對決" aria-pressed="true"><img src="/arcade-art/01.webp" alt="" draggable="false"><span>01</span><b>生圖對決</b></button>
+<button type="button" class="arcade-card art-02" data-card="1" aria-label="02 只有隊友懂" aria-pressed="false"><img src="/arcade-art/02.webp" alt="" draggable="false"><span>02</span><b>只有隊友懂</b></button>
+<button type="button" class="arcade-card art-03" data-card="2" aria-label="03 AI 災難記者會" aria-pressed="false"><img src="/arcade-art/03.webp" alt="" draggable="false"><span>03</span><b>AI 災難記者會</b></button>
+<button type="button" class="arcade-card art-04" data-card="3" aria-label="04 造物接力" aria-pressed="false"><img src="/arcade-art/04.webp" alt="" draggable="false"><span>04</span><b>造物接力</b></button>
+</div>
+<nav class="arcade-controls" aria-label="選擇遊戲"><button id="arcade-prev" aria-label="上一款" type="button">←</button><div id="arcade-dots">
+<button type="button" data-dot="0" aria-label="選擇生圖對決" aria-pressed="true"></button><button type="button" data-dot="1" aria-label="選擇只有隊友懂" aria-pressed="false"></button><button type="button" data-dot="2" aria-label="選擇 AI 災難記者會" aria-pressed="false"></button><button type="button" data-dot="3" aria-label="選擇造物接力" aria-pressed="false"></button></div><button id="arcade-next" aria-label="下一款" type="button">→</button></nav>
+<div class="arcade-selection" aria-live="polite"><p id="arcade-tag" class="arcade-kicker">01 · 看圖與提示詞</p><h2 id="arcade-title">生圖對決</h2><p id="arcade-description">看圖寫提示詞，猜中十項畫面元素。每項 10 分，依文字計分。</p></div>
+</section>
+<section id="waiting" hidden><h2>等候室 <span id="number"></span></h2><ul id="members"></ul></section>
+<button class="arcade-start" hidden id="start">開始遊戲</button>
+<a id="arcade-start" class="arcade-note" href="/prompt-clash">單人練習或直接進入遊戲 ↗</a>
+<a href="/party-research" class="arcade-note">玩法研究</a>
+<section>
+<noscript><nav><a href="/prompt-clash">生圖對決</a> · <a href="/party/only-teammates">只有隊友懂</a> · <a href="/party/disaster-press">AI 災難記者會</a> · <a href="/party/craft-relay">造物接力</a></nav></noscript>
+</section></main><script src="/gallery.js" defer></script></body></html>
