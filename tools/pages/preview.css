@@ -1,0 +1,33 @@
+html:lang(en) .install-zh, html:not(:lang(en)) .install-en {display:none}
+.preview {max-width:440px;margin-top:clamp(24px,4vh,48px)}
+.preview p {margin-top:14px;color:#e1ebf7;font-size:14px;line-height:1.5}
+.preview .launch {align-items:stretch}
+.preview .launch a::after {content:"↗";font-weight:400}
+body:has(dialog[open]) {overflow:hidden}
+#showcase {
+  background:linear-gradient(135deg,#172f4c,#07152a);color:#fffaf0;
+  border:1px solid var(--line);border-radius:10px;padding:0;
+  width:min(94vw,1040px,120svh);max-height:94svh;overscroll-behavior:contain;
+  box-shadow:0 20px 90px #0009;
+}
+#showcase::backdrop {background:#000b1bd9;backdrop-filter:blur(6px)}
+#showcase header {display:flex;align-items:center;justify-content:space-between;padding:8px 4%;gap:10px}
+#showcase button {color:var(--gold);min-height:44px;white-space:nowrap}
+#showcase h2 {font-size:clamp(18px,2.2vw,26px)}
+#showcase p {margin:14px 4% 20px;line-height:1.65}
+#screenshot {display:block;position:relative}
+#screenshot img {display:block;width:100%;height:auto}
+#screenshot span {
+  position:absolute;right:8px;bottom:8px;padding:6px 10px;font-size:13px;
+  color:var(--gold);background:#081426ed;border:1px solid var(--line);border-radius:4px;
+}
+@media(max-width:740px), (max-height:500px) {
+  .preview {margin-top:16px}
+  .preview p {font-size:13px;margin-top:10px}
+  #showcase {width:94vw}
+  #showcase p {font-size:15px}
+}
+@media(max-width:365px) {
+  .preview .launch a::after {display:none}
+  .preview p {font-size:12px}
+}

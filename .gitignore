@@ -4,3 +4,4 @@ node_modules/
 .scene-cache/
 live.pid
 logs/
+/dist/
