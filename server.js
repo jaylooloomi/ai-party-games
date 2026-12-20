@@ -5,7 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {createRoomStore,TTL} = require('./lib/room-store');
 const { DECK, scorePrompt, botPrompt, shuffledDeck } = require('./lib/game');
-const { generateImage, agyEnabled } = require('./lib/images');
+const { generateImage, agyEnabled, quotaStatus } = require('./lib/images');
 const { createParty } = require('./party/rooms');
 const { readLocalReference, configuration, judgeImage } = require('./lib/judge');
 const visionEnabled=()=>process.env.PC_SCORING==='vision' && !!configuration();
@@ -47,13 +47,14 @@ function newRoom(body,group) {
   if(!group)store?.save('duel',room);
   return {room, player:host};
 }
-function publicState(room, viewer) {
+function publicState(room, viewer, quota=quotaStatus()) {
   const scored = ['scored', 'finished'].includes(room.phase);
   const rank = [...room.players].sort((a,b) => b.score-a.score || b.wins-a.wins);
   return {
     code: room.code, diagnosticId:room.trace, hostId: room.hostId, phase: room.phase, round: room.round, roundsTotal: room.roundsTotal,
     deadline: room.deadline, serverNow: Date.now(), roundMode: room.roundMode, roundFailure:room.roundFailure,
     diagnostics: room.diagnostics, featureImages:agyEnabled(), vision:visionEnabled() && !room.players.some(p=>p.bot),
+    imageQuota: !quota || room.hostId===viewer.id ? quota : {reason:quota.reason,retryAt:quota.retryAt},
     generation: room.phase === 'generating' ? {done: [...room.submissions.values()].filter(s=>s.prompt && !['pending','no-image'].includes(s.status)).length, total: [...room.submissions.values()].filter(s=>s.prompt && s.status!=='no-image').length} : null,
     players: room.players.map(p => ({id:p.id,name:p.name,bot:p.bot,score:p.score,wins:p.wins,online:p.online,left:!!p.left,submitted:room.submissions.has(p.id),
       imageStatus: room.phase==='generating' ? (room.submissions.get(p.id)?.prompt ? room.submissions.get(p.id).status : 'skipped') : undefined})),
@@ -69,8 +70,9 @@ function imagePath(room, s) { return '/api/rooms/'+room.code+'/image/'+s.entryId
 function broadcast(room, changed=true) {
   room.lastActive = Date.now();
   if(changed && rooms.get(room.code)===room)store?.save('duel',room);
+  const quota=room.clients.size?quotaStatus():null;
   for (const client of room.clients) {
-    if (client.res.destroyed || !client.res.write('data: '+JSON.stringify(publicState(room,client.player))+'\n\n')) {
+    if (client.res.destroyed || !client.res.write('data: '+JSON.stringify(publicState(room,client.player,quota))+'\n\n')) {
       client.res.destroy();
     }
   }
@@ -91,7 +93,7 @@ function setTimer(room, seconds, fn) {
   stopTimer(room); room.deadline = Date.now()+seconds*1000;
   room.timer = setTimeout(fn, seconds*1000); room.timer.unref();
 }
-// With agy on, reference images are generated from each scene's prompt; otherwise the bundled photos are used.
+// A cache miss always falls back to the bundled photo, including during a warm-up.
 const sceneCache = process.env.PC_IMAGE_PROVIDER==='agy' ? require('./lib/scenes').createSceneCache({
   dir: process.env.PC_SCENE_CACHE || path.join(__dirname,'.scene-cache'), deck: DECK,
   generate: (_,seed,signal,sceneId) => generateImage({kind:'reference',sceneId},seed,signal),
@@ -376,6 +378,8 @@ const cleanup=setInterval(()=>{
 if(require.main===module)server.listen(PORT,process.env.PC_BIND||undefined,()=>{
   if(store)restoreRooms();
   console.log('AI Party Games running at http://localhost:'+server.address().port);
-  if(sceneCache)void sceneCache.warm();
+  if(sceneCache && process.env.PC_AGY_WARM_SCENES==='1'){
+    sceneCache.warm().catch(()=>console.error('Could not prepare the scene cache. Using bundled photos.'));
+  }
 });
 module.exports={server,rooms};

@@ -2,9 +2,11 @@
 [CmdletBinding()]
 param(
     [switch]$NoImages,
+    [switch]$WarmScenes,
     [switch]$Stop
 )
 $ErrorActionPreference = 'Stop'
+if ($WarmScenes -and ($NoImages -or $Stop)) { throw 'Use -WarmScenes only when starting with images enabled.' }
 $here = Split-Path -Parent $PSScriptRoot
 $pidFile = Join-Path $here 'live.pid'
 $entry = Join-Path $here 'server.js'
@@ -60,6 +62,7 @@ if ($Stop) { return }
 New-Item -ItemType Directory -Force $logs | Out-Null
 $env:PORT = '3100'
 $env:PC_IMAGE_PROVIDER = if ($NoImages) { 'off' } else { 'agy' }
+$env:PC_AGY_WARM_SCENES = if ($WarmScenes) { '1' } else { '0' }
 $env:PC_AGY_CONCURRENCY = '2'
 $env:NODE_ENV = 'production'
 $p = Start-Process -FilePath $node -ArgumentList $arguments -WorkingDirectory $here `

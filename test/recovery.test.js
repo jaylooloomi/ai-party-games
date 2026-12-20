@@ -9,6 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {createRoomStore,TTL} = require('../lib/room-store');
 const {checkAgy} = require('../tools/check-agy');
+const {createQuota} = require('../lib/agy-quota');
 
 function harness(t, extra={}) {
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'party-restart-'));
@@ -40,6 +41,42 @@ function harness(t, extra={}) {
   }
   return {restart,stop,req,dir,get base(){return base;}};
 }
+
+test('an agy server starts with an empty cache without generation and respects a live cap',async t=>{
+  // Even a regression cannot invoke a real CLI in this child process.
+  const env={PC_IMAGE_PROVIDER:'agy',PC_AGY_WARM_SCENES:''};
+  const h=harness(t,env);
+  const {restart,req,dir}=h;
+  env.LOCALAPPDATA=path.join(dir,'no-cli');
+  env.PC_SCENE_CACHE=path.join(dir,'empty');
+  env.PC_AGY_QUOTA_DIR=path.join(dir,'quota');
+  const quota=createQuota({dir:env.PC_AGY_QUOTA_DIR});
+  await restart();
+  const a=await req('/api/rooms',{rounds:1},201);
+  assert.deepEqual(a.state.imageQuota,{used:0,limit:null,retryAt:null,reason:null});
+  assert.equal(fs.existsSync(env.PC_SCENE_CACHE),false);
+  const room='/api/rooms/'+a.code+'/';
+  const b=await req(room+'join',{name:'Guest'});
+  assert.equal(b.state.imageQuota.used,undefined);
+  quota.setLimit(0);
+  await req(room+'start',{token:a.token});
+  const state=()=>req(room+'state?token='+a.token);
+  const s=await state();
+  assert.equal(s.scene.generated,false);
+  assert.equal(s.imageQuota.reason,'provider-daily-limit');
+  const target=await fetch(h.base+s.scene.image);
+  assert.equal(target.status,200);
+  assert.equal(target.headers.get('content-type'),'image/jpeg');
+  await target.arrayBuffer();
+  for(const p of [a,b])await req(room+'submit',{token:p.token,round:1,prompt:'雨 船 湖 圖書館 地球'});
+  const done=await state();
+  assert.equal(done.phase,'finished');
+  assert.ok(done.results.every(r=>r.imageFailure==='provider-daily-limit'&&r.roundPoints===10));
+  assert.equal(quota.status().used,0);
+  await restart();
+  assert.equal((await state()).imageQuota.limit,0);
+  assert.equal((await state()).imageQuota.used,0);
+});
 
 test('lobby and Image Duel survive real process restarts, preserving seats, timer and score',async t=>{
   const {req,restart}=harness(t);

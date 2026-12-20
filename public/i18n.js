@@ -1,6 +1,10 @@
 'use strict';
 (() => {
 const labels = {
+'已達本機每日上限':'Local daily limit reached','本機已暫停生圖':'Images paused by host','無法更新生圖紀錄':'Image counter unavailable',
+'本機生圖已達上限，文字照常計分':'Local image limit reached. Prompt scoring still applies.',
+'無法更新生圖紀錄，文字照常計分':'Image counter unavailable. Prompt scoring still applies.',
+'全部送出後依文字計分':'Prompts are scored when everyone submits.',
 '生圖只使用命中的題庫特徵。原文會在揭曉時顯示給同房玩家。':'Only matched features are used to generate images. Players in this room see the original text at reveal.',
 '未命中畫面特徵，略過生圖':'No features matched. Image generation skipped.',
 '伺服器重啟，改用文字計分':'Server restarted. Scored by prompt.',
