@@ -1,31 +1,105 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101d35"><title>AI 團康遊戲</title><link rel="stylesheet" href="/party.css"><link rel="stylesheet" href="/gallery.css"><link rel="stylesheet" href="/i18n.css"><script defer src="/i18n.js"></script></head>
-<body class="arcade"><main class="arcade-shell">
-<header class="arcade-head"><small>PROMPT CLASH / PARTY PASS</small><h1>AI 團康遊戲</h1><b>河畔夜祭 ・ 像素祭典</b><span id="role">主持人</span></header>
-<form id="entry" class="ticket">
-<label for="nickname" id="name-label">主持人暱稱</label>
-<input id="nickname" maxlength="20" placeholder="主持人" autocomplete="nickname">
-<button id="create">建立房間</button>
-</form>
-<section class="ticket" id="invite" hidden>
-<div><img id="qr" alt="掃碼加入房間"><a id="share">複製連結</a></div><div><b>PARTY PASS &nbsp;/&nbsp; <span id="room-code"></span></b><strong>掃碼入場券</strong>設暱稱後，等主持人開局</div>
-</section>
-<p id="notice" role="status"></p>
-<section id="picker" class="arcade-picker" aria-label="選擇四款遊戲" aria-roledescription="輪播">
-<div class="arcade-console"><p>選擇遊戲</p><span id="arcade-count" aria-live="off">01 / 04</span></div>
-<div class="arcade-deck" id="arcade-deck" tabindex="0" aria-label="用左右方向鍵或滑動選遊戲">
-<button type="button" class="arcade-card art-01" data-card="0" aria-label="01 生圖對決" aria-pressed="true"><img src="/arcade-art/01.webp" alt="" draggable="false"><span>01</span><b>生圖對決</b></button>
-<button type="button" class="arcade-card art-02" data-card="1" aria-label="02 只有隊友懂" aria-pressed="false"><img src="/arcade-art/02.webp" alt="" draggable="false"><span>02</span><b>只有隊友懂</b></button>
-<button type="button" class="arcade-card art-03" data-card="2" aria-label="03 AI 災難記者會" aria-pressed="false"><img src="/arcade-art/03.webp" alt="" draggable="false"><span>03</span><b>AI 災難記者會</b></button>
-<button type="button" class="arcade-card art-04" data-card="3" aria-label="04 造物接力" aria-pressed="false"><img src="/arcade-art/04.webp" alt="" draggable="false"><span>04</span><b>造物接力</b></button>
-</div>
-<nav class="arcade-controls" aria-label="選擇遊戲"><button id="arcade-prev" aria-label="上一款" type="button">‹</button><div id="arcade-dots">
-<button type="button" data-dot="0" aria-label="選擇生圖對決" aria-pressed="true"></button><button type="button" data-dot="1" aria-label="選擇只有隊友懂" aria-pressed="false"></button><button type="button" data-dot="2" aria-label="選擇 AI 災難記者會" aria-pressed="false"></button><button type="button" data-dot="3" aria-label="選擇造物接力" aria-pressed="false"></button></div><button id="arcade-next" aria-label="下一款" type="button">›</button></nav>
-<div class="arcade-selection" aria-live="polite"><p id="arcade-tag" class="arcade-kicker">01 · 看圖與提示詞</p><h2 id="arcade-title">生圖對決</h2><p id="arcade-description">看同一張圖，用提示詞重現它。</p></div>
-</section>
-<section id="waiting" hidden><h2>等候室 <span id="number"></span></h2><ul id="members"></ul><div id="bots" class="bot-controls" hidden><button type="button" id="add-bot">＋ 電腦</button><button type="button" id="remove-bot">－ 電腦</button><span class="bot-note">一個人也能玩：加入電腦玩家（生圖對決會由電腦一起寫提示詞）</span></div></section>
-<button class="arcade-start" hidden id="start">▶  開始遊戲</button><p class="foot">主持人按開始後，所有玩家一起進入遊戲</p>
-<a id="arcade-start" class="arcade-note" href="/prompt-clash">單人練習或直接進入遊戲 ↗</a>
-<a href="/party-research" class="arcade-note">玩法研究</a>
-<section>
-<noscript><nav><a href="/prompt-clash">生圖對決</a> · <a href="/party/only-teammates">只有隊友懂</a> · <a href="/party/disaster-press">AI 災難記者會</a> · <a href="/party/craft-relay">造物接力</a></nav></noscript>
-</section></main><script src="/gallery.js" defer></script></body></html>
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081426">
+  <title>AI 團康遊戲</title>
+  <link rel="stylesheet" href="/i18n.css">
+  <link rel="stylesheet" href="/gallery.css">
+  <script defer src="/i18n.js"></script>
+  <script defer src="/gallery.js"></script>
+</head>
+<body class="arcade">
+  <div class="scene" aria-hidden="true">
+    <img id="landscape" alt="" fetchpriority="high">
+    <div class="motes"></div>
+  </div>
+  <header class="mast">
+    <a class="brand" href="/" translate="no">
+      <svg viewBox="0 0 74 56" fill="currentColor" aria-hidden="true">
+        <path id="wing" d="M0 11l24 6 7 10-22-7zM10 24l17 5 4 8-14-6zM21 35l10 5 3 9z"/>
+        <use href="#wing" transform="translate(74) scale(-1 1)"/>
+        <path d="M37 0l5 19 12 7-12 6-5 24-5-24-12-6 12-7z"/>
+        <path d="M37 16l4 10-4 10-4-10z" fill="#101c30"/>
+      </svg>
+      <h1>AI PARTY <span>GAMES</span></h1>
+    </a>
+    <nav aria-label="遊戲選單">
+      <a href="/party-research" aria-label="玩法研究"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span>玩法研究</span></a>
+      <div id="language"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20"/></svg></div>
+      <button id="sound" type="button" aria-label="選單音效" title="選單音效" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="off" d="M16 10l5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+    </nav>
+  </header>
+  <main>
+    <div class="stage">
+      <div class="intro">
+        <section class="selection" aria-live="polite" aria-atomic="true">
+          <p class="kicker"><span id="arcade-tag"></span></p>
+          <h2 id="arcade-title"></h2>
+          <p id="arcade-description"></p>
+        </section>
+        <section class="guest-title" hidden>
+          <p class="kicker">AI PARTY GAMES</p>
+          <h2 id="guest-title"></h2>
+        </section>
+        <form id="entry">
+          <label class="nickname" for="nickname">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2q0-5 8-5t8 5v2z"/></svg>
+            <span id="name-label">主持人暱稱</span>
+            <input id="nickname" maxlength="20" placeholder="主持人暱稱" autocomplete="nickname">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21l4-1L22 7l-5-5L4 15l-1 6zM14 5l5 5M4 15l5 5"/></svg>
+          </label>
+          <div class="launch">
+            <button class="primary" id="create"><span>建立房間</span></button>
+            <a id="arcade-start" href="/prompt-clash"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l11 7-11 7z"/></svg>單人練習</a>
+          </div>
+        </form>
+        <div class="room-actions">
+          <section id="invite" hidden>
+            <img id="qr" alt="掃碼加入房間">
+            <div><b>掃碼加入房間</b><strong id="room-code" translate="no"></strong><a id="share">複製連結</a></div>
+          </section>
+          <section id="waiting" hidden>
+            <h2>等候室 <span id="number"></span></h2>
+            <ul id="members"></ul>
+            <div id="bots" hidden>
+              <button type="button" id="add-bot">＋ 電腦</button>
+              <button type="button" id="remove-bot">－ 電腦</button>
+              <p>電腦玩家只參加生圖對決</p>
+            </div>
+          </section>
+          <button class="primary" hidden id="start">開始遊戲</button>
+        </div>
+        <p id="notice" role="status"></p>
+      </div>
+    </div>
+    <section id="picker" aria-label="選擇四款遊戲" aria-roledescription="輪播">
+      <div class="deck-heading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h8q4 0 5 5l1 7q-1 4-6-2H8q-5 6-6 2l1-7q1-5 5-5zM6 11h4M8 9v4M15 12h.2M18 10h.2"/></svg><h2>選擇遊戲</h2><i></i><span id="arcade-count"></span></div>
+      <div class="rail">
+        <button id="arcade-prev" aria-label="上一款" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></button>
+        <div id="arcade-deck" tabindex="0" aria-label="用左右方向鍵或滑動選遊戲">
+          <button type="button" class="arcade-card" data-card="0" aria-pressed="true">
+            <img src="/arcade-art/sky-01-sm.webp" alt="" draggable="false">
+            <span>01</span><b><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h5l2-3h6l2 3h5v12H2z M16 14a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>生圖對決</b>
+          </button>
+          <button type="button" class="arcade-card" data-card="1" aria-pressed="false">
+            <img src="/arcade-art/sky-02-sm.webp" alt="" draggable="false">
+            <span>02</span><b><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21l4-1L22 7l-5-5L4 15l-1 6zM14 5l5 5M4 15l5 5"/></svg>只有隊友懂</b>
+          </button>
+          <button type="button" class="arcade-card" data-card="2" aria-pressed="false">
+            <img src="/arcade-art/sky-03-sm.webp" alt="" draggable="false">
+            <span>03</span><b><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6a4 4 0 0 1 8 0v6a4 4 0 1 1-8 0zM5 11a7 7 0 1 0 14 0M12 18v4M9 22h6"/></svg>AI 災難記者會</b>
+          </button>
+          <button type="button" class="arcade-card" data-card="3" aria-pressed="false">
+            <img src="/arcade-art/sky-04-sm.webp" alt="" draggable="false">
+            <span>04</span><b><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6M10 2v7L3 19q-1 3 2 3h14q3 0 2-3L14 9V2M7 14h10"/></svg>造物接力</b>
+          </button>
+        </div>
+        <button id="arcade-next" aria-label="下一款" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg></button>
+      </div>
+    </section>
+    <noscript><nav><a href="/prompt-clash">生圖對決</a> · <a href="/party/only-teammates">只有隊友懂</a> · <a href="/party/disaster-press">AI 災難記者會</a> · <a href="/party/craft-relay">造物接力</a></nav></noscript>
+  </main>
+</body>
+</html>

@@ -167,6 +167,8 @@ test('front end exposes generation and round logs without a vote or text-mode co
  const html=await (await fetch(base+'/prompt-clash')).text();
  assert.match(html,/文字命中計分/);
  assert.match(html,/本回合紀錄/);
+ assert.match(html,/<section class="journal" id="round-log">/);
+ assert.doesNotMatch(html,/<details|<summary/);
  assert.doesNotMatch(html,/投給此作品|id="mode"|文字練習|匿名投票/);
 });
 

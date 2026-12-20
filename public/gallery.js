@@ -7,22 +7,53 @@
   {tag:'04 · 配方挑戰',title:'造物接力',desc:'用同樣材料，在三步內造出指定的怪東西。可以單人，也能兩隊接力。',href:'/party/craft-relay'}
  ];
  const q=id=>document.getElementById(id),deck=q('arcade-deck');
- const cards=[...deck.querySelectorAll('[data-card]')],dots=[...q('arcade-dots').children];
+ const cards=[...deck.querySelectorAll('[data-card]')];
  let active=0,down=null,skipUntil=0;
+ const sound=q('sound');
+ let audio;
+ function chime(note){
+   if(sound.getAttribute('aria-pressed')!=='true')return;
+   try{
+     audio??=new AudioContext();
+     const tone=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
+     tone.frequency.value=[523,659,784,988][note];
+     gain.gain.setValueAtTime(0,now);
+     gain.gain.linearRampToValueAtTime(.055,now+.015);
+     gain.gain.exponentialRampToValueAtTime(.0001,now+.48);
+     tone.connect(gain).connect(audio.destination);
+     tone.start();tone.stop(now+.5);
+   }catch{sound.hidden=true}
+ }
+ sound.onclick=()=>{
+   sound.setAttribute('aria-pressed',String(sound.getAttribute('aria-pressed')!=='true'));
+   chime(active);
+ };
+ function showArt(index){
+   const current=q('landscape');
+   const next=new Image();
+   next.alt='';
+   next.src='/arcade-art/sky-0'+(index+1)+'.webp';
+   current.parentElement.style.backgroundImage='url("'+cards[index].querySelector('img').src+'")';
+   current.hidden=true;
+   next.decode().then(()=>{
+     if(active!==index)return;
+     next.id='landscape';
+     q('landscape').replaceWith(next);
+   }).catch(()=>{}); // Keep the matching thumbnail if the full image is unavailable.
+ }
  function select(value){
    active=(value+games.length)%games.length;
    sessionStorage.setItem("festival-card",String(active));
    for(const [i,card] of cards.entries()){
-     const d=(i-active+games.length)%games.length;
-     card.dataset.offset=String(d===3?-1:d);
      card.setAttribute('aria-pressed',String(i===active));
-     dots[i].setAttribute('aria-pressed',String(i===active));
    }
+   showArt(active);
+   chime(active);
    const g=games[active];
    q('arcade-tag').textContent=g.tag;q('arcade-title').textContent=g.title;q('arcade-description').textContent=g.desc;
    q('arcade-count').textContent='0'+(active+1)+' / 04';q('arcade-start').href=g.href;
  }
- for(const [i,c] of [...cards,...dots].entries())c.onclick=()=>{if(Date.now()>=skipUntil)select(i%games.length);};
+ for(const [i,c] of cards.entries())c.onclick=()=>{if(Date.now()>=skipUntil)select(i);};
  q('arcade-prev').onclick=()=>select(active-1);q('arcade-next').onclick=()=>select(active+1);
  deck.onkeydown=e=>{
    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
@@ -35,14 +66,17 @@
    if(Math.abs(x)>=34&&Math.abs(x)>Math.abs(y)*1.25){skipUntil=Date.now()+350;select(active+(x<0?1:-1));}
  });
  document.addEventListener('pointercancel',()=>{down=null;});
- select(Number(sessionStorage.getItem('festival-card'))||0);
+ const saved=Number(sessionStorage.getItem('festival-card'));
+ select(games[saved]?saved:0);
  const params=new URLSearchParams(location.search);
  const join=params.get('join')?.toUpperCase(),code=join||params.get('host');
  let me=code?JSON.parse(sessionStorage.getItem('festival:'+code)||'null'):null;
  let leaving=false,starting=false,polling=false;
  const notice=message=>q('notice').textContent=message;
  const role=host=>{
-   q('role').textContent=host?'主持人':'玩家';
+   document.querySelector('.selection').hidden=!host;
+   document.querySelector('.guest-title').hidden=host;
+   q('guest-title').textContent=me?'房間 '+me.code:'加入 '+join;
    q('picker').hidden=q('arcade-start').hidden=!host;
    q('start').hidden=!host||!me;
    q('bots').hidden=!host||!me;
@@ -50,9 +84,9 @@
  if(join){
    role(false);
    q('name-label').textContent='加入 '+join+' · 玩家暱稱';
-   q('nickname').placeholder='輸入房內暱稱';
    q('nickname').required=true;
    q('create').textContent='加入房間';
+   q('nickname').placeholder='輸入房內暱稱';
  }
  async function api(action,data={}){
    const path=action?'/'+encodeURIComponent(me?.code||code)+'/'+action:'';
@@ -106,6 +140,8 @@
    catch(e){
      if([403,404].includes(e.status)){
        sessionStorage.removeItem('festival:'+me.code);me=null;
+       role(!join);
+       q('qr').removeAttribute('src');delete q('qr').dataset.loading;
        q('entry').hidden=false;q('invite').hidden=q('waiting').hidden=q('start').hidden=true;
        notice(e.message);
      }else notice('連線中斷，正在重新連線…');

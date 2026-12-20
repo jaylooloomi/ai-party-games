@@ -1,6 +1,10 @@
 'use strict';
 (() => {
 const labels = {
+'AI 猜題':'AI guess','AI 預測結果':'AI outcomes',
+'生圖服務未啟用或無法使用':'Image generation unavailable','生圖額度已用完':'Image quota exhausted',
+'生圖逾時':'Image generation timed out','生圖連線失敗':'Image service unreachable',
+'遊戲選單':'Game menu','選單音效':'Menu sounds','電腦玩家只參加生圖對決':'Lobby bots only play Image Duel.',
 'AI 團康遊戲':'AI Party Games','河畔夜祭':'Riverside Festival','像素祭典':'Pixel Arcade',
 '主持人暱稱':'Host nickname','玩家暱稱':'Player nickname','主持人':'Host','主持':'Host','玩家':'Player','暱稱':'Nickname',
 '建立房間':'Create room','建立新房間':'Create room','加入房間':'Join room','加入':'Join','人已加入':'joined','輸入房內暱稱':'Nickname',
@@ -38,7 +42,7 @@ const labels = {
 'AI 評分完成':'AI scoring complete','AI 評分失敗':'AI scoring failed','開始投稿':'Submissions open','開始生圖':'Generation started','生圖完成':'Generation complete','文字計分完成':'Prompts scored',
 '無有效投稿':'No entries','本回合紀錄':'Round log','診斷編號':'Session ID','未建立':'Not created','狀態更新':'Updated','成功':'Success','失敗':'Failed','先寫一點 Prompt 吧':'Write a prompt first.',
 '本局仍在進行，確定離開？':'Leave this game in progress?','秒':'s',
-'團康房間':'Party room','返回四款遊戲':'All games','朋友的五碼房間代號':'5-character room code','加入朋友':'Join friends','測試記錄':'Diagnostics',
+'團康房間':'Party room','返回四款遊戲':'All games','朋友的五碼房間代號':'5-character room code','加入朋友':'Join friends','遊戲紀錄':'Game log',
 '在白色方框內畫圖':'Draw in the white box','清空畫布':'Clear drawing','房間代號':'Room code','邀請連結已複製':'Invite link copied','可手動複製的邀請連結':'Invite link',
 '可長按複製網址，或請朋友輸入五碼房間代號':'Press and hold to copy, or share your room code.','回首頁／離開':'Leave game','尚未建立':'Not created','開房':'Room created',
 '玩家加入':'Player joined','操作完成':'Done','拒絕舊操作':'Outdated action','操作未完成':'Action failed','請求 AI':'AI request','AI 回覆':'AI response','AI 未完成':'AI unavailable',
@@ -166,7 +170,7 @@ toggle.onclick=()=>{
   try {localStorage.setItem(key,english?'en':'zh-Hant');}catch{}
   apply();
 };
-document.body.prepend(toggle);
+(document.getElementById('language')||document.body).prepend(toggle);
 apply();
 new MutationObserver(changes=>{
   for(const m of changes){

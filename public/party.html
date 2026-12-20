@@ -1,5 +1,11 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prompt Clash | 團康房間</title><link rel="stylesheet" href="/party.css"><link rel="stylesheet" href="/i18n.css"><script defer src="/i18n.js"></script></head>
-<body><main><a class="back" href="/">← 返回四款遊戲</a><p class="eyebrow">PROMPT CLASH / PARTY ROOM</p><h1 id="title">團康房間</h1><p id="connection" role="status"></p><p id="problem" role="alert"></p>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Party Games | 團康房間</title><link rel="stylesheet" href="/party.css"><link rel="stylesheet" href="/i18n.css"><script defer src="/i18n.js"></script></head>
+<body class="game"><main>
+<header class="game-nav"><a class="back" href="/">← 返回四款遊戲</a><div id="language"></div></header>
+<p class="eyebrow">AI PARTY GAMES</p><h1 id="title">團康房間</h1><p id="connection" role="status"></p><p id="problem" role="alert"></p>
 <section id="entry" class="panel"><form id="entry-form"><label for="name">暱稱</label><input id="name" name="name" maxlength="20" autocomplete="nickname" required><label for="code">朋友的五碼房間代號</label><input id="code" name="code" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="ABC23"><div class="actions"><button value="create">建立新房間</button><button value="join" class="secondary">加入朋友</button></div></form></section>
-<section id="room" hidden><div id="lobby" class="panel"></div><div id="content" class="panel"><h2 id="heading"></h2><p id="detail"></p><p id="countdown"></p><div class="grid" id="cards"></div><form id="game-form"></form><div id="controls" class="actions"></div></div><details id="support" class="panel"><summary>測試記錄（Log）</summary><p id="support-id"></p><pre id="support-log"></pre></details></section>
+<section id="room" hidden><div id="lobby" class="panel"></div><div id="content" class="panel"><h2 id="heading"></h2><p id="detail"></p><p id="countdown"></p><div class="grid" id="cards"></div><form id="game-form"></form><div id="controls" class="actions"></div></div>
+<section id="support" class="journal">
+  <header><h2>遊戲紀錄</h2><small id="support-id"></small></header>
+  <ol id="support-log"></ol>
+</section></section>
 <script src="/party.js" defer></script></main></body></html>
