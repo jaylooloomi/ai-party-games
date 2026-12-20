@@ -21,5 +21,17 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 $p = Start-Process -FilePath (Get-Command node).Source -ArgumentList 'server.js' -WorkingDirectory $here `
     -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput (Join-Path $logs 'server.out.log') -RedirectStandardError (Join-Path $logs 'server.err.log')
-$p.Id | Set-Content $pidFile
-"started pid $($p.Id) on port 3100"
+# A launcher shim's pid is not the server's, so record whichever node ends up owning the port.
+$serverPid = $null
+for ($i = 0; $i -lt 40 -and -not $serverPid; $i++) {
+    Start-Sleep -Milliseconds 250
+    $serverPid = @(Get-NetTCPConnection -State Listen -LocalPort 3100 -ErrorAction SilentlyContinue |
+        Where-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName -eq 'node' } |
+        Select-Object -ExpandProperty OwningProcess -Unique) | Select-Object -First 1
+}
+if (-not $serverPid) {
+    $serverPid = $p.Id
+    Write-Warning "port 3100 not listening after 10s; recording launcher pid $serverPid (see $logs)"
+}
+$serverPid | Set-Content $pidFile
+"started pid $serverPid on port 3100"
