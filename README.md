@@ -143,7 +143,9 @@ Run `npm ci --ignore-scripts` and `npm test` before opening a pull request. The 
 
 ## License
 
-MIT, as declared in [`package.json`](package.json). The repository does not currently contain a `LICENSE` file; one should be added before a release. See the project owner's note in `docs/release-draft.md`.
+MIT — free to use, modify, and use commercially; just keep the author credit and a link to this repo.
+
+See [LICENSE](LICENSE). Author: jaylooloomi · Repo: https://github.com/jaylooloomi/ai-party-games
 
 ---
 
