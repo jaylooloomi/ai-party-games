@@ -4,7 +4,7 @@
 
 ## 畫面預覽
 
-[手機直向](screenshots/skybound-mobile.webp) · [手機橫向](screenshots/skybound-landscape.webp) · [主持人等候室](screenshots/skybound-waiting.webp) · [回合紀錄](screenshots/skybound-log.webp)
+[手機直向](screenshots/skybound-mobile.webp) · [手機橫向](screenshots/skybound-landscape.webp) · [主持人等候室](screenshots/skybound-waiting.webp) · [回合紀錄](screenshots/skybound-log.webp) · [頒獎](screenshots/skybound-victory.webp) · [手機排行榜](screenshots/skybound-podium.webp)
 
 ![桌面大廳](screenshots/skybound-lobby.webp)
 

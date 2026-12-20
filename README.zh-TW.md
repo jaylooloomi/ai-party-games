@@ -13,9 +13,13 @@
   <a href="README.md"><img src="https://img.shields.io/badge/lang-English-green" alt="lang English"></a>
 </p>
 
-<p align="center"><img src="docs/screenshots/01-arcade.webp" width="42%" alt="河畔夜祭首頁，輸入暱稱並滑動選擇四款遊戲"> &nbsp; <img src="docs/screenshots/06-mobile-arcade.webp" width="42%" alt="主持人等候室，顯示入場票券和三位玩家"></p>
+<p align="center"><img src="docs/screenshots/skybound-lobby.webp" width="100%" alt="浮空群島大廳與四款遊戲選單"></p>
 
-<p align="center">建立房間後，朋友就能掃描票券上的 QR Code 加入。圖中的示範房間已關閉。</p>
+從浮空群島出發，選一款遊戲，輸入暱稱並**建立房間**。朋友用手機掃描等候室的 QR Code 即可加入。請從手機能連到的區網網址開房，例如 `http://192.168.1.20:3000`，並換成主持人電腦的 IP。下圖的示範房間已關閉。
+
+右上角的喇叭可分別開關**背景音樂**和**遊戲音效**。兩者預設關閉，偏好會存在這個瀏覽器。進入新頁面後，瀏覽器可能要等你點一下才允許播放。開啟系統的「減少動態效果」可停用粒子、轉場和頒獎彩帶。
+
+<p align="center"><img src="docs/screenshots/skybound-mobile.webp" width="23%" alt="手機直向大廳"> &nbsp; <img src="docs/screenshots/skybound-waiting.webp" width="74%" alt="三位玩家與等候室 QR Code"></p>
 
 ## 使用情境
 
@@ -25,13 +29,15 @@ AI Party Games 是以 Node.js 架設的派對小遊戲伺服器。主持人打�
 - **練習寫提示詞。** 生圖對決讓玩家描述固定的題圖，計分看提示詞是否涵蓋十項畫面特徵，回饋聚焦在文字本身。
 - **討論型活動。** AI 災難記者會請玩家提出應變方案，並找出混進來的草稿；不接模型也能玩。
 
-<p align="center"><img src="docs/screenshots/02-prompt-clash.webp" width="900" alt="本機版生圖對決畫面，顯示遊戲標題、房號與回合計時。"></p>
+## 遊戲與結算畫面
 
-<p align="center"><img src="docs/screenshots/03-only-teammates.webp" width="900" alt="本機版只有隊友懂房間畫面，顯示遊戲標題、房號與主持人座位標籤。"></p>
+生圖對決按累計分數排名，平手可並列冠軍。只有隊友懂顯示全隊成績，AI 災難記者會只在正式計分時列出排名，造物接力則比較隊伍達標的步數。每款遊戲的事件紀錄都直接顯示在頁面下方。
 
-<p align="center"><img src="docs/screenshots/04-disaster-press.webp" width="900" alt="本機版 AI 災難記者會房間畫面，顯示遊戲標題、房號與主持人座位標籤。"></p>
+<p align="center"><img src="docs/screenshots/skybound-victory.webp" width="74%" alt="生圖對決頒獎與排行榜"> &nbsp; <img src="docs/screenshots/skybound-podium.webp" width="23%" alt="手機版完整名次"></p>
 
-<p align="center"><img src="docs/screenshots/05-craft-relay.webp" width="900" alt="本機版造物接力房間畫面，顯示遊戲標題、房號與主持人座位標籤。"></p>
+<p align="center"><img src="docs/screenshots/skybound-teammates.webp" width="32%" alt="只有隊友懂"> <img src="docs/screenshots/skybound-press.webp" width="32%" alt="AI 災難記者會"> <img src="docs/screenshots/skybound-craft.webp" width="32%" alt="造物接力"></p>
+
+[手機橫向畫面](docs/screenshots/skybound-landscape.webp) · [四款主視覺與繪圖提示詞](docs/skybound-art.md)
 
 ## 安裝
 
@@ -67,6 +73,7 @@ npm start
 
 - **自動化測試。** 2026-12-20 本機執行 `npm test`，80 項全數通過。測試不呼叫正式生圖服務。
 - **手機尺寸瀏覽器測試。** `tools/party-e2e` 用兩個 390 px 手機瀏覽器，把三款新遊戲各玩到結束；記錄為 82 項檢查全數通過，連跑兩次（見 [docs/party-gallery/README.md](docs/party-gallery/README.md)）。
+- **跨裝置排版。** 四款遊戲在 Chromium 與 WebKit 各完成 232 次版面檢查，涵蓋 11 種螢幕尺寸。參見[重跑方式](tools/party-e2e/README.md)。
 - **本機生圖時間。** 單張 Antigravity 生圖在一次本機實測中用了 49 秒；另一次雙人局中，兩張圖都在 37 秒內完成（見 [docs/festival-host.md](docs/festival-host.md)）。
 
 尚未驗證：整局每位玩家都真的生圖、派對遊戲接真實 AI 模型、模擬手機尺寸以外的實機觸控，以及真實網路中斷。見 [限制](#限制)。
@@ -83,8 +90,6 @@ npm start
 2. 玩家用手機與暱稱加入。每位玩家取得一組權杖，存在分頁的 `sessionStorage`，重新整理後仍保有座位。
 3. 主持人選遊戲。伺服器保管遊戲狀態，只把該客戶端有權看見的畫面送出去。
 4. 生圖對決依提示詞命中的特徵計分。其他遊戲有各自規則，規格放在 `docs/party-gallery/`。
-
-示範 GIF：尚未錄製。適合放一回合生圖對決的短片。
 
 ## 搭配環境
 
