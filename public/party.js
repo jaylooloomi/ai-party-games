@@ -70,6 +70,16 @@ async function action(kind,input){
   catch(e){q('problem').textContent=e.message;}
   finally{lock=false;render();}
 }
+// Keep names embedded in translated instructions intact, even when they contain a UI term.
+function protectName(element,prefix,suffix=''){
+  const text=element.textContent;
+  const player=state.players.find(p=>text.startsWith(prefix+p.name+suffix) &&
+    (suffix || text===prefix+p.name));
+  if(!player)return;
+  const name=node('span',player.name);
+  name.translate=false;
+  element.replaceChildren(prefix,name,text.slice(prefix.length+player.name.length));
+}
 function render(){
   if(!state)return;
   q('entry').hidden=true;q('room').hidden=false;q('title').textContent=state.title;
@@ -100,12 +110,18 @@ function render(){
     return line;
   }));
   q('heading').textContent=g.heading||state.title;
+  if(slug==='only-teammates')protectName(q('heading'),'等待畫手 ');
   q('detail').textContent=typeof g.detail==='string'?g.detail:'';
   q('cards').replaceChildren(...(g.cards||[]).map(c=>{
     const el=node('article',null,'panel');
     const title=node('h3',c.title),body=node('p',c.body);
     const player=state.players.find(p=>p.name===c.title);
     if(player)title.translate=false;
+    if(slug==='craft-relay')protectName(body,'這一步由 ',' 合成。材料：');
+    if(slug==='disaster-press'&&g.phase==='reveal'){
+      const prefix=c.title.split(' · ')[0]+' · ';
+      protectName(title,prefix);
+    }
     if(slug==='only-teammates' && (player||c.image||c.title==='你的答案'))body.translate=false;
     if(slug==='disaster-press')body.dataset.plan='true';
     el.append(title,body);

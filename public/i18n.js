@@ -131,7 +131,8 @@ window.partyText=translate;
 const originals=new WeakMap();
 function localize(item){
   const owner=item.ownerElement||item.parentElement;
-  if(!owner||owner.closest('script,style,textarea,.prompt,[translate=no]'))return;
+  if(!owner||owner.closest('script,style,.prompt,[translate=no]'))return;
+  if(owner.matches('textarea')&&item.nodeType===Node.TEXT_NODE)return;
   const prior=originals.get(item);
   const source=prior?.rendered===item.nodeValue?prior.source:item.nodeValue;
   let rendered=source;

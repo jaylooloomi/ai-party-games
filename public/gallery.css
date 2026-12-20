@@ -256,6 +256,48 @@ input::placeholder {color:#d8e1ee}
   #invite {gap:12px;padding:10px}
   #qr {width:102px;height:102px}
 }
+/* Leave room for the controls on short landscape screens. */
+@media(min-width:520px) and (max-height:500px) and (orientation:landscape) {
+  .mast {margin:0 var(--pad);padding:5px 0}
+  .brand svg {width:34px}
+  h1 {font-size:15px}
+  .scene {height:116svh;background-position:60% top}
+  #landscape {object-position:60% top}
+  .scene::after {
+    background:linear-gradient(0deg,var(--ink),transparent 40%,transparent 75%,#061630ad),
+      linear-gradient(90deg,#031025f5,#061630bc 38%,transparent 75%);
+  }
+  .stage,.stage:has(#waiting:not([hidden])) {padding:12px 0 20px;justify-content:start}
+  .intro {width:clamp(302px,50vw,440px)}
+  .intro :is(.selection,.guest-title) h2,:lang(en) .intro :is(.selection,.guest-title) h2,
+  .stage:has(#waiting:not([hidden])) .intro :is(.selection,.guest-title) h2 {
+    font-size:clamp(28px,4.8vw,38px);margin:6px 0;
+  }
+  .kicker {font-size:13px}
+  .kicker::after {flex:1;max-width:80px}
+  #arcade-tag {flex:none}
+  #picker {position:relative;isolation:isolate}
+  #picker::before {
+    content:"";position:absolute;z-index:-1;inset:-28px calc(-1 * var(--pad)) -24px;
+    background:linear-gradient(transparent,#081426bd 28px,var(--ink) 120px);
+  }
+  #arcade-description {font-size:14px;line-height:1.35}
+  #entry {margin-top:12px}
+  .launch {margin-top:8px;gap:8px;align-items:stretch}
+  :lang(en) .launch a svg {display:none}
+  .launch a,.primary,.nickname {min-height:44px;height:auto;font-size:16px}
+  :lang(en) .launch>* {font-size:14px;padding:6px}
+  .intro:has(#waiting:not([hidden])) {width:min(100%,630px)}
+  .room-actions:has(#invite:not([hidden])) {grid-template-columns:auto 1fr;gap:8px;margin-top:8px}
+  #invite {gap:12px;padding:10px}
+  #qr {width:100px;height:100px}
+  #members {max-height:80px}
+  #waiting {padding:10px}
+  #bots {margin-top:6px;gap:6px}
+  #bots p {font-size:13px}
+  .arcade-card {height:104px}
+  .deck-heading {font-size:14px}
+}
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation:none!important;transition:none!important}
 }
