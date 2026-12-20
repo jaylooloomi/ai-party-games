@@ -145,8 +145,10 @@ function view(d,{players,playerId,now}){
     v.heading='記者會結束';
     v.detail=d.roundCount?'正式回合猜中一次得一分。同分並列。':'本場沒有正式計分回合。';
     if(d.solo&&d.practiceTries)v.detail+=' 單人練習答對 '+d.practiceCorrect+'/'+d.practiceTries+' 題（不算正式分）。';
+    v.summary={solo:d.solo,ranking:[]};
     if(d.roundCount){
       const ranking=[...d.scores].sort((a,b)=>b[1]-a[1]);
+      v.summary.ranking=ranking.map(([id,score])=>({name:d.roster.get(id),score}));
       const top=d.solo?null:ranking[0]?.[1];
       v.cards=ranking.map(([id,score])=>({title:(score===top?'🏆 ':'')+d.roster.get(id),body:String(score)+' 分'}));
     }

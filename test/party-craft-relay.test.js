@@ -18,6 +18,7 @@ test('every pack has a three-step solution; fair simultaneous ties and alternati
    act(g,seats[j][0],a,b);act(g,seats[j][1],b,a);
   }
   const v=C.view(g,{playerId:'a',players});
+  assert.deepEqual(v.summary.winners,['A 隊','B 隊']);
   assert.equal(v.finished,true);assert.match(v.detail,/並列/);assert.ok(v.cards.every(c=>c.body.includes(p.goal)));
  }
 });
@@ -79,6 +80,7 @@ test('single player earns 1 point on step 3 and 0 if all three steps fail',()=>{
  for(let i=0;i<3;i++)act(bad,'a','白飯','海苔');
  const result=C.view(bad,{playerId:'a',players});
  assert.equal(result.finished,true);
+ assert.deepEqual(result.summary,{solo:true,points:0});
  assert.match(result.detail,/未達標，0 分/);
 });
 test('alternate two-step path wins in multiplayer even if the other team submits first',()=>{

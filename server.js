@@ -199,7 +199,11 @@ async function readBody(req) {
   return data;
 }
 function result(room,p){return {code:room.code,playerId:p.id,token:p.token,state:publicState(room,p)};}
-const assetNames={'/i18n.js':['i18n.js','text/javascript; charset=utf-8'],'/i18n.css':['i18n.css','text/css; charset=utf-8'],'/matsuri.webp':['matsuri.webp','image/webp'],'/party.css':['party.css','text/css; charset=utf-8'],'/party.js':['party.js','text/javascript; charset=utf-8'],'/gallery.css':['gallery.css','text/css; charset=utf-8'],'/gallery.js':['gallery.js','text/javascript; charset=utf-8']};
+const assetNames={
+  '/audio.js':['audio.js','text/javascript; charset=utf-8'],
+  '/stage.js':['stage.js','text/javascript; charset=utf-8'],
+  '/stage.css':['stage.css','text/css; charset=utf-8'],
+  '/i18n.js':['i18n.js','text/javascript; charset=utf-8'],'/i18n.css':['i18n.css','text/css; charset=utf-8'],'/matsuri.webp':['matsuri.webp','image/webp'],'/party.css':['party.css','text/css; charset=utf-8'],'/party.js':['party.js','text/javascript; charset=utf-8'],'/gallery.css':['gallery.css','text/css; charset=utf-8'],'/gallery.js':['gallery.js','text/javascript; charset=utf-8']};
 const party=createParty({reserved:code=>festival.reserved(code)});
 const festival=require('./lib/festival').createFestival({
   rooms,party,readBody,sendJson,error,

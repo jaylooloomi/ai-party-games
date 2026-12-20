@@ -62,6 +62,15 @@ async function play(browser,base,index){
   try{
     await Promise.all(pages.map(p=>p.goto(url)));
     await guest.click('#language-switch');
+    const audioSupported=await guest.evaluate(()=>!!window.AudioContext);
+    assert.equal(await guest.isVisible('#sound'),audioSupported);
+    if(!index && audioSupported){
+      await press(guest,'#sound');
+      await press(guest,'[data-channel=fx]');
+      await press(guest,'[data-channel=music]');
+      await guest.keyboard.press('Escape');
+      assert.equal(await guest.locator('#audio-panel').isVisible(),false);
+    }
     await inspect('entry',true);
     await Promise.all(pages.map(p=>p.goto(base)));
     for(const p of pages)await press(p,'[data-card="'+index+'"]');
@@ -83,10 +92,11 @@ async function play(browser,base,index){
     // Set the actual gameplay viewports after the rotation and resize checks.
     await inspect('round');
     if(!index){
+      assert.equal(await guest.locator('#audio-panel [aria-checked=true]').count(),audioSupported?2:0);
       assert.match(await guest.getAttribute('#prompt','placeholder'),/Describe what you see/);
       for(let round=1;round<=3;round++){
         for(const p of pages){
-          await p.fill('#prompt','天空 Sky');
+          await p.fill('#prompt',p===host?'rain canal camp library cupola':'天空 Sky');
           await press(p,'#submit');
         }
         await host.waitForSelector(round<3?'#next':'#reset');
@@ -101,6 +111,9 @@ async function play(browser,base,index){
       // Zero scores still produce a leaderboard, but no champion banner.
       await p.waitForSelector(index?'#support-log li':'#app table');
       assert.ok(await p.locator('.journal li').first().isVisible());
+      assert.ok(await p.locator('.award-label').isVisible());
+      if(!index)assert.equal(await p.innerText('.laureates'),'ABCDEFGHIJKLMNOPQRST');
+      assert.equal(await p.locator('canvas.confetti').count(),0);
       assert.equal(await p.locator('.journal summary').count(),0);
     }
     await inspect('finish',true);

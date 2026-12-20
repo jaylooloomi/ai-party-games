@@ -9,11 +9,11 @@
   <link rel="stylesheet" href="/gallery.css">
   <script defer src="/i18n.js"></script>
   <script defer src="/gallery.js"></script>
+<link rel="stylesheet" href="/stage.css">
 </head>
 <body class="arcade">
   <div class="scene" aria-hidden="true">
     <img id="landscape" alt="" fetchpriority="high">
-    <div class="motes"></div>
   </div>
   <header class="mast">
     <a class="brand" href="/" translate="no">
@@ -28,7 +28,6 @@
     <nav aria-label="遊戲選單">
       <a href="/party-research" aria-label="玩法研究"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span>玩法研究</span></a>
       <div id="language"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20"/></svg></div>
-      <button id="sound" type="button" aria-label="選單音效" title="選單音效" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path class="off" d="M16 10l5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
     </nav>
   </header>
   <main>
@@ -101,5 +100,7 @@
     </section>
     <noscript><nav><a href="/prompt-clash">生圖對決</a> · <a href="/party/only-teammates">只有隊友懂</a> · <a href="/party/disaster-press">AI 災難記者會</a> · <a href="/party/craft-relay">造物接力</a></nav></noscript>
   </main>
+<script src="/audio.js"></script>
+<script src="/stage.js"></script>
 </body>
 </html>

@@ -80,6 +80,23 @@ function protectName(element,prefix,suffix=''){
   name.translate=false;
   element.replaceChildren(prefix,name,text.slice(prefix.length+player.name.length));
 }
+function finalResults(summary){
+  if(slug==='only-teammates'){
+    const {solo,scored,score}=summary;
+    return {label:scored?(solo?'練習成績':'全隊成績'):'本場未計分',value:scored?score+' 分':'',won:score>0};
+  }
+  if(slug==='craft-relay'){
+    if(summary.solo)return {label:summary.points?'合成成功':'練習結束',value:summary.points+' 分',won:summary.points>0};
+    const names=summary.winners;
+    return {label:names.length>1?'並列勝出隊伍':names.length?'勝出隊伍':'挑戰結束',names,won:names.length>0};
+  }
+  const {solo,ranking}=summary;
+  if(solo)return {label:'練習結束'};
+  if(!ranking.length)return {label:'本場未計分'};
+  const top=ranking[0].score;
+  const names=ranking.filter(p=>p.score===top).map(p=>p.name);
+  return {label:names.length>1?'並列冠軍':'冠軍',names,value:top+' 分',won:true,players:true};
+}
 function render(){
   if(!state)return;
   q('entry').hidden=true;q('room').hidden=false;q('title').textContent=state.title;
@@ -112,7 +129,14 @@ function render(){
   q('heading').textContent=g.heading||state.title;
   if(slug==='only-teammates')protectName(q('heading'),'等待畫手 ');
   q('detail').textContent=typeof g.detail==='string'?g.detail:'';
-  q('cards').replaceChildren(...(g.cards||[]).map(c=>{
+  const ceremony=q('ceremony');
+  const ranking=g.summary?.ranking;
+  const result=g.finished&&finalResults(g.summary);
+  if(result&&!ceremony.hasChildNodes()){
+    ceremony.append(gameStage.award(result));
+    if(ranking?.length)ceremony.append(gameStage.standings(ranking));
+  }else if(!result)ceremony.replaceChildren();
+  q('cards').replaceChildren(...(ranking?.length?[]:g.cards||[]).map(c=>{
     const el=node('article',null,'panel');
     const title=node('h3',c.title),body=node('p',c.body);
     const player=state.players.find(p=>p.name===c.title);
@@ -145,10 +169,13 @@ function render(){
   if(state.busy)controls.append(node('p','處理中…'));
   if(!state.aiReady&&slug!=='craft-relay')controls.append(node('p','目前未連接 AI，請看遊戲內的練習或不計分提示。'));
   if(g.finished){controls.append(button('回遊戲館',()=>{reset();location.href='/';}));}
+  const cue=result?(result.won?'win':'finish'):g.phase==='reveal'?'reveal':g.phase==='lobby'?'join':'start';
+  gameStage.transition([state.code,g.round,g.phase].join('/'),q('content'),cue);
 }
 q('game-form').onsubmit=e=>{
   e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));
   for(const [name,item] of drawings){if(!item.dirty){q('problem').textContent='先畫一點線索再送出';return;}data[name]=item.canvas.toDataURL('image/png');}
+  gameSound('submit');
   action('submit',data);
 };
 q('entry-form').onsubmit=async e=>{

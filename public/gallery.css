@@ -17,7 +17,7 @@ button,input {background:none;border:0;padding:0;font:inherit}
 button:disabled {opacity:.48;cursor:default}
 :focus-visible {outline:3px solid #8feaff;outline-offset:4px}
 svg {width:1.3em;height:1.3em;flex:none}
-.scene,#landscape,.scene::after,.motes {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scene,#landscape,.scene::after {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scene {
   z-index:-1;overflow:hidden;
   height:max(595px,100svh);
@@ -30,16 +30,7 @@ svg {width:1.3em;height:1.3em;flex:none}
     linear-gradient(0deg,var(--ink) 0%,#081426df 14%,transparent 48%,transparent 79%,#051329aa 100%),
     linear-gradient(90deg,#031025f5,#061630c4 24%,#09182f45 48%,transparent 65%);
 }
-.motes {
-  z-index:1;opacity:.85;
-  background:radial-gradient(closest-side,#fff9dc,#ffcb5a88 30%,transparent) 10% 18% / 6px 6px,
-    radial-gradient(closest-side,#fff9dc,#ffbc5488 30%,transparent) 43% 58% / 10px 10px,
-    radial-gradient(closest-side,#fff9dc,#ffbc5488 30%,transparent) 88% 69% / 8px 8px;
-  background-repeat:no-repeat;
-  animation:drift 7s ease-in-out infinite alternate;
-}
-@keyframes drift {to {transform:translate(3%,-10%);opacity:.1}}
-@keyframes arrive {from {transform:scale(1.035);opacity:.1}}
+@keyframes arrive {from {opacity:0}}
 .mast,.brand,.mast nav,.mast nav a,#language,.kicker,.nickname,.launch,.deck-heading,.rail,.arcade-card b,#invite,#waiting h2 {
   display:flex;align-items:center;
 }
@@ -60,8 +51,6 @@ h1 span {color:var(--gold)}
 #language-switch {position:relative;z-index:1;margin:-10px 0 -10px -30px;padding:0 0 0 30px;color:inherit;border:none;background:none;text-shadow:0 1px 4px #001833}
 #language svg {order:-1}
 #sound {width:36px;height:40px;display:grid;place-items:center}
-#sound svg {grid-area:1/1}
-#sound[aria-pressed=false] .on,#sound[aria-pressed=true] .off {display:none}
 main {display:flex;flex:auto;flex-direction:column;padding:0 var(--pad) clamp(28px,5vh,64px)}
 .stage {display:flex;flex:auto;justify-content:space-between;align-items:center;padding:36px 0;gap:24px}
 .intro {width:min(42vw,620px);text-shadow:0 2px 8px #001328}
@@ -228,6 +217,11 @@ input::placeholder {color:#d8e1ee}
   #arcade-prev {right:36px}
   #arcade-next {left:auto;right:-5px}
   .deck-heading {padding-right:74px;gap:8px}
+  #arcade-count {white-space:nowrap;letter-spacing:.06em}
+  :lang(en) .deck-heading {letter-spacing:0;font-size:14px}
+  :lang(en) .launch {align-items:stretch}
+  :lang(en) .launch a svg {display:none}
+  :lang(en) .launch>* {font-size:15px;padding:8px}
   #arcade-deck {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .arcade-card {height:clamp(86px,23vw,148px)}
   .arcade-card span {font-size:14px}

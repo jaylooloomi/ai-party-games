@@ -9,37 +9,26 @@
  const q=id=>document.getElementById(id),deck=q('arcade-deck');
  const cards=[...deck.querySelectorAll('[data-card]')];
  let active=0,down=null,skipUntil=0;
- const sound=q('sound');
- let audio;
- function chime(note){
-   if(sound.getAttribute('aria-pressed')!=='true')return;
-   try{
-     audio??=new AudioContext();
-     const tone=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
-     tone.frequency.value=[523,659,784,988][note];
-     gain.gain.setValueAtTime(0,now);
-     gain.gain.linearRampToValueAtTime(.055,now+.015);
-     gain.gain.exponentialRampToValueAtTime(.0001,now+.48);
-     tone.connect(gain).connect(audio.destination);
-     tone.start();tone.stop(now+.5);
-   }catch{sound.hidden=true}
- }
- sound.onclick=()=>{
-   sound.setAttribute('aria-pressed',String(sound.getAttribute('aria-pressed')!=='true'));
-   chime(active);
- };
+ let initialized=false;
  function showArt(index){
    const current=q('landscape');
    const next=new Image();
    next.alt='';
    next.src='/arcade-art/sky-0'+(index+1)+'.webp';
-   current.parentElement.style.backgroundImage='url("'+cards[index].querySelector('img').src+'")';
-   current.hidden=true;
+   const scene=current.parentElement;
+   const thumbnail=cards[index].querySelector('img').src;
+   if(!current.src)scene.style.backgroundImage='url("'+thumbnail+'")';
    next.decode().then(()=>{
-     if(active!==index)return;
+     if(active!==index||!current.isConnected)return;
+     if(current.src)scene.style.backgroundImage='url("'+current.src+'")';
      next.id='landscape';
      q('landscape').replaceWith(next);
-   }).catch(()=>{}); // Keep the matching thumbnail if the full image is unavailable.
+   }).catch(()=>{
+     if(active!==index)return;
+     scene.style.backgroundImage='url("'+thumbnail+'")';
+     current.removeAttribute('src');
+     current.hidden=true;
+   });
  }
  function select(value){
    active=(value+games.length)%games.length;
@@ -48,7 +37,11 @@
      card.setAttribute('aria-pressed',String(i===active));
    }
    showArt(active);
-   chime(active);
+   if(initialized){
+     gameSound([[69,76,81,86][active]]);
+     gameStage.enter(document.querySelector('.selection'));
+   }
+   initialized=true;
    const g=games[active];
    q('arcade-tag').textContent=g.tag;q('arcade-title').textContent=g.title;q('arcade-description').textContent=g.desc;
    q('arcade-count').textContent='0'+(active+1)+' / 04';q('arcade-start').href=g.href;
@@ -106,6 +99,7 @@
      location.replace((clash?'/prompt-clash':'/party/'+s.game)+'?room='+s.code);
      return;
    }
+   if(q('waiting').hidden)gameStage.transition(s.code,q('waiting'),'join');
    role(s.host);
    q('entry').hidden=true;q('waiting').hidden=false;
    q('number').textContent='● '+s.players.length+' 人已加入';
@@ -169,6 +163,7 @@
  q('start').onclick=async()=>{
    if(starting||leaving)return;
    starting=q('start').disabled=true;
+   gameSound('start');
    try{render(await api('start',{game:games[active].href.split('/').pop()}))}
    catch(e){notice(e.message);starting=q('start').disabled=false}
  };

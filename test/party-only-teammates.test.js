@@ -69,6 +69,7 @@ test('three non-repeating rounds rotate the artist and finish exactly once',asyn
     const previous=data.score;await judge(data,async()=>{});
     assert.equal(previous,data.score);
   }
+  assert.deepEqual(view(data,'a').summary,{score:6,scored:3,solo:false});
   assert.equal(targets.size,3);assert.equal(data.score,6);assert.equal(view(data,'a').finished,true);
   await assert.rejects(judge(data,async()=>{}),{status:409});
 });

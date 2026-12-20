@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>生圖對決｜AI 團康遊戲</title>
 <link rel="stylesheet" href="/party.css">
-<link rel="stylesheet" href="/i18n.css"><script defer src="/i18n.js"></script></head>
+<link rel="stylesheet" href="/i18n.css"><script defer src="/i18n.js"></script><link rel="stylesheet" href="/stage.css"></head>
 <body class="game duel" data-game="prompt-clash">
 <div class="wrap">
   <header class="game-nav"><a href="/" class="back">← 返回四款遊戲</a><div id="language"></div></header>
@@ -14,6 +14,8 @@
   <div id="app"></div><p class="hint"><a href="/reference-credits" style="color:inherit">題圖來源與授權</a></p>
   <p class="err" id="err" role="alert"></p>
 </div>
+<script src="/audio.js"></script>
+<script src="/stage.js"></script>
 <script>
 'use strict';
 const app=document.getElementById('app'), errBox=document.getElementById('err'), conn=document.getElementById('connection');
@@ -90,7 +92,7 @@ function resultCard(r,labelsEn={}){
     '</b><p class="prompt">'+esc(r.prompt)+'</p>'+details+'</div></article>';
 }
 function leaderboard(){
-  return '<div class="card"><h3>排行榜</h3><table><thead><tr><th>排名</th><th>玩家</th><th>勝場</th><th>累計分數</th></tr></thead><tbody>'+[...state.players].sort((a,b)=>b.score-a.score).map((p,i,all)=>'<tr><td>'+(1+all.findIndex(q=>q.score===p.score))+'</td><td>'+'<span translate="no">'+esc(p.name)+'</span>'+'</td><td>'+p.wins+'</td><td><b>'+p.score+'</b></td></tr>').join('')+'</tbody></table></div>';
+  return gameStage.standings(state.players,true);
 }
 function render(){
   clearInterval(tick);
@@ -121,8 +123,8 @@ function render(){
     const g=state.generation;
     html+='<div class="card">'+timer+'<h2>'+(state.diagnostics.at(-1)?.event==='judge-start'?'AI 評分中':'正在生成作品')+'</h2><p class="hint">'+g.done+' / '+g.total+' 已處理 · 稍後公布結果</p><div class="progress"><i style="width:'+g.done/Math.max(1,g.total)*100+'%"></i></div>'+statusList('generating')+image(state.scene.image,'原圖','target')+'</div>';
   }else if(phase==='scored'||phase==='finished'){
-    if(phase==='finished' && state.champions.length)html+='<div class="card champion">🏆 '+(state.champions.length>1?'並列冠軍':'冠軍')+'：'+state.champions.map(p=>'<span translate="no">'+esc(p.name)+'</span>').join('、')+' · '+state.champions[0].score+' 分</div>';
-    html+='<div class="card"><h2>第 '+state.round+' 回合結果 · '+esc(state.scene.title)+'</h2>'+image(state.scene.image,'原圖','target')+(state.scene.prompt?'<div class="answer-prompt"><strong>題目 Prompt</strong><p data-en="'+esc(state.scene.promptEn)+'">'+esc(state.scene.prompt)+'</p><p class="hint">'+(state.scene.generated?'題目圖就是用這段 Prompt 生成的。':'本題為實拍照片，這段是對照用的參考描述。')+'</p></div>':'')+'<p class="hint">'+(state.roundMode==='unranked'?'無人投稿，本輪不計分。':state.roundMode==='vision'?'AI 依圖片相似度評分。':state.vision?'AI 評分未完成，全員改用文字計分。':'每項 10 分，圖片不影響名次。')+'</p></div><div class="grid">'+state.results.map(r=>resultCard(r,state.scene.labelsEn)).join('')+'</div>'+leaderboard()+'<div class="card">'+(host()?'<button style="width:100%" id="'+(phase==='finished'?'reset':'next')+'">'+(phase==='finished'?'回到大廳再玩一局':'下一回合')+'</button>':'<p class="hint">等待房主繼續…</p>')+'</div>';
+    if(phase==='finished')html+='<div id="ceremony"></div>';
+    html+='<div class="card"><h2>第 '+state.round+' 回合結果 · '+esc(state.scene.title)+'</h2>'+image(state.scene.image,'原圖','target')+(state.scene.prompt?'<div class="answer-prompt"><strong>題目 Prompt</strong><p data-en="'+esc(state.scene.promptEn)+'">'+esc(state.scene.prompt)+'</p><p class="hint">'+(state.scene.generated?'題目圖就是用這段 Prompt 生成的。':'本題為實拍照片，這段是對照用的參考描述。')+'</p></div>':'')+'<p class="hint">'+(state.roundMode==='unranked'?'無人投稿，本輪不計分。':state.roundMode==='vision'?'AI 依圖片相似度評分。':state.vision?'AI 評分未完成，全員改用文字計分。':'每項 10 分，圖片不影響名次。')+'</p></div><div class="grid">'+state.results.map(r=>resultCard(r,state.scene.labelsEn)).join('')+'</div><div id="rankings"></div><div class="card">'+(host()?'<button style="width:100%" id="'+(phase==='finished'?'reset':'next')+'">'+(phase==='finished'?'回到大廳再玩一局':'下一回合')+'</button>':'<p class="hint">等待房主繼續…</p>')+'</div>';
   }
   if(state.diagnostics?.length){
     const names={'judge-start':'AI 評分中','vision-scored':'AI 評分完成','judge-failed':'AI 評分失敗','prompt-open':'開始投稿','image-start':'開始生圖','image-complete':'生圖完成','prompt-scored':'文字計分完成','no-submissions':'無有效投稿'};
@@ -141,11 +143,22 @@ function render(){
       esc(state.diagnosticId||'未建立')+'</small></header><ol>'+lines.join('')+'</ol></section>';
   }
   app.innerHTML=html;installImageErrors();
+  if(phase==='finished'){
+    const names=state.champions.map(p=>p.name);
+    $('ceremony').append(gameStage.award({
+      label:names.length>1?'並列冠軍':names.length?'冠軍':'最終成績',
+      names,players:true,won:!!names.length,value:names.length?state.champions[0].score+' 分':''
+    }),leaderboard());
+    $('rankings').remove();
+  }else if(phase==='scored')$('rankings').append(leaderboard());
+  const cue=phase==='finished'?(state.champions.length?'win':'finish'):
+    ({lobby:'join',prompt:'start',scored:'reveal'})[phase];
+  gameStage.transition(key,app,cue);
   if(selection&&$('prompt')){$('prompt').focus();$('prompt').setSelectionRange(...selection)}
   if($('prompt'))$('prompt').oninput=()=>{draft=$('prompt').value;$('count').textContent=draft.length+'/500 字'};
   connectButton('copy',async()=>{const url=location.origin+'/?room='+state.code;try{await navigator.clipboard.writeText(url);$('copy').textContent='✓ 已複製'}catch{window.prompt('複製邀請連結',url)}});
   for(const [id,a] of [['bot','add-bot'],['remove','remove-bot'],['start','start'],['next','next'],['reset','reset']])connectButton(id,b=>action(a,{},b));
-  connectButton('submit',b=>{const prompt=$('prompt').value.trim();if(!prompt)return showErr(new Error('先寫一點 Prompt 吧'));action('submit',{prompt},b)});
+  connectButton('submit',b=>{const prompt=$('prompt').value.trim();if(!prompt)return showErr(new Error('先寫一點 Prompt 吧'));gameSound('submit');action('submit',{prompt},b)});
   connectButton('leave',async()=>{if(!['lobby','finished'].includes(state.phase)){if(!confirm(window.partyText('本局仍在進行，確定離開？')))return;}
     try{await request(roomPath()+'/leave',{token:me.token});clearSession()}catch(e){showErr(e)}});
   if($('timer')&&state.deadline){const update=()=>{const remaining=Math.max(0,Math.ceil((state.deadline-Date.now()-clockOffset)/1000));$('timer').textContent=remaining+' 秒';$('timer').classList.toggle('urgent',remaining<=10)};update();tick=setInterval(update,250)}

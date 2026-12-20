@@ -1,0 +1,129 @@
+/* Shared controls and effects for the gallery and four game screens. */
+.game-nav #language {margin-left:auto}
+.audio-settings {position:relative;z-index:5}
+#sound {
+  display:grid;place-items:center;min-height:40px;padding:0;border:0;background:none;
+  color:#fff6dc;box-shadow:none;cursor:pointer;
+}
+.game-nav #sound {width:34px}
+#sound svg {width:22px;height:22px}
+#sound.audible,.audio-settings #sound:hover {color:#ffdb87}
+#sound.audible .off,#sound:not(.audible) .on {display:none}
+#audio-panel {
+  position:absolute;top:calc(100% + 10px);right:0;width:215px;padding:6px;
+  border-radius:8px;background:linear-gradient(120deg,#17304b,#08172c);
+  border:1px solid #fdd68991;box-shadow:0 14px 32px #0106179c;
+}
+#audio-panel button {
+  display:flex;align-items:center;justify-content:space-between;position:relative;
+  width:100%;padding:0 12px;min-height:46px;border:none;border-radius:4px;
+  background:none;color:#fff7df;font-size:15px;font-weight:600;box-shadow:none;
+}
+#audio-panel button:hover {background:#ffffff12}
+#audio-panel button::after {content:"";width:34px;height:18px;border:1px solid #aac3dc88;background:#071527;border-radius:20px}
+#audio-panel button::before {
+  content:"";position:absolute;right:32px;width:12px;height:12px;
+  border-radius:50%;background:#c9d8ea;transition:transform .2s;
+}
+#audio-panel [aria-checked=true]::before {transform:translateX(16px);background:#412705}
+#audio-panel [aria-checked=true]::after {background:#ffda85;border-color:#fff1c2}
+.sky-lights,.sky-lights i {position:absolute;pointer-events:none}
+.sky-lights {overflow:hidden;inset:0;z-index:1}
+.game>.sky-lights {z-index:-1;height:100svh;bottom:auto}
+.sky-lights i {
+  width:3px;height:3px;border-radius:50%;background:#fffbd7;opacity:0;
+  box-shadow:0 0 4px 1px #ffdc79,0 0 14px 3px #ff9f295c;
+  animation:drift-up linear infinite;
+}
+.sky-lights i:nth-child(3n) {background:white;box-shadow:0 0 5px #8bf4ff,0 0 11px 3px #78e8fa80}
+.sky-lights i:nth-child(5n) {
+  width:11px;height:11px;border-radius:0;
+  clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
+}
+.sky-lights::before {
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 80% 10%,#ffd47635,transparent 32%),
+    radial-gradient(ellipse at 48% 46%,#85dcff21,transparent 22%);
+  animation:daylight 9s ease-in-out alternate infinite;
+}
+@keyframes daylight {from {opacity:.15;transform:translateX(6%)} to {opacity:.85;transform:translateX(-5%)}}
+@keyframes drift-up {
+  0% {transform:translate(0,40px) scale(.3)}
+  30% {opacity:.85}
+  72% {opacity:.42;transform:translate(var(--drift),-75px) scale(1)}
+  100% {opacity:0;transform:translate(0,-122px) scale(.5)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  button:enabled:active,.launch a:active {scale:.96;filter:brightness(1.24)}
+  .game button {transition:scale .12s,filter .18s}
+  .timer.urgent {animation:heartbeat 1s ease-out infinite}
+  .arcade-card[aria-pressed=true]::after {animation:gem .48s ease-out}
+}
+@keyframes heartbeat {from {text-shadow:0 0 16px #ff6656} to {text-shadow:none}}
+@keyframes gem {from {opacity:0;translate:0 -8px;scale:1.6}}
+canvas.confetti {
+  position:fixed;inset:0;z-index:6;pointer-events:none;width:100%;height:100%;
+  border:0;border-radius:0;margin:0;background:none;touch-action:auto;
+}
+.award {
+  position:relative;isolation:isolate;overflow:hidden;padding:22px;text-align:center;
+  background:radial-gradient(ellipse at top,#205173,#102641 55%,#0a192d);
+  border:1px solid #9cc8da72;border-radius:8px;margin:16px 0;color:#fff9e3;
+}
+.award.victory {
+  background:radial-gradient(ellipse at 50% 30%,#805832 0,#3a3e49 23%,#132a43 53%,#081629);
+  border-color:#ffd17e;box-shadow:inset 0 0 0 5px #081629,inset 0 0 0 6px #e9c48770,0 6px 30px #0004;
+}
+.award.victory::before,.award.victory::after {
+  content:"";position:absolute;left:50%;top:35%;translate:-50% -50%;z-index:-1;
+  width:max(100%,580px);aspect-ratio:1;border-radius:50%;
+  background:repeating-conic-gradient(#ffdf851c 0deg,transparent 7deg,transparent 15deg);
+  mask-image:radial-gradient(closest-side,black,transparent);
+  animation:rays 44s linear infinite;
+}
+.award.victory::after {width:174px;background:none;mask-image:none;border:1px dashed #ffe18657;outline:1px solid #ffe18638;outline-offset:6px}
+@keyframes rays {to {rotate:360deg}}
+.award-emblem {display:block;margin:0 auto;width:clamp(172px,23vw,222px);filter:drop-shadow(0 4px 10px #341b05a1)}
+.award-label {
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  margin:0;font-size:18px;letter-spacing:.18em;color:#ffe4a4;text-shadow:0 2px 6px #0b1121;
+}
+.award-label::before,.award-label::after {content:"";width:65px;height:1px;background:linear-gradient(90deg,transparent,#ffdc83)}
+.award-label::after {transform:rotate(180deg)}
+.laureates {display:flex;gap:6px 22px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.laureates strong {font-size:clamp(24px,3.3vw,48px);line-height:1.2;text-shadow:0 2px 12px #091328}
+.award-value {margin-top:8px;color:#ffdc84;font-weight:800;font-size:24px}
+#content:has(.award) {background:#091c30d9}
+#content .award {margin:0 0 18px}
+#content:has(.award) #detail {text-align:center}
+.standings {font-variant-numeric:tabular-nums}
+.standings h3 {margin:0 0 8px;letter-spacing:.1em}
+.standings td,.standings th {vertical-align:middle}
+.standings td:not(:nth-child(2)),.standings th:not(:nth-child(2)) {text-align:center}
+.standings tr:last-child td {border:0}
+.standings tr[data-place="1"] {background:linear-gradient(90deg,#ffc55424,#e3c78506);color:#ffe4a3}
+.standings td:first-child {width:15%}
+.place {
+  display:inline-grid;place-items:center;min-width:30px;height:32px;padding:0 4px 4px;
+  font:700 17px Georgia,serif;color:#c1d6ed;clip-path:polygon(0 0,100% 0,94% 76%,50% 100%,6% 76%);
+}
+[data-place="1"] .place {background:linear-gradient(120deg,#ffeeb2,#e7a63e);color:#422a06}
+[data-place="2"] .place {background:linear-gradient(120deg,#ecf7ff,#9eaec7);color:#192337}
+[data-place="3"] .place {background:linear-gradient(120deg,#ffcca5,#be7957);color:#341904}
+@media(max-width:520px) {
+  .award {padding:18px 12px}
+  .award-label {font-size:16px;letter-spacing:.05em}
+  .award-label::before,.award-label::after {width:32px}
+  .game-nav {gap:5px}
+  .game-nav #language-switch {padding:6px 9px}
+  .standings th {font-size:13px;overflow-wrap:normal}
+  .standings th:nth-last-child(-n+2) {min-width:44px}
+  .standings th:last-child {width:22%}
+  .standings td {font-size:13px}
+  .sky-lights i:nth-child(even) {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  .sky-lights {display:none}
+  .award.victory::before,.award.victory::after {animation:none}
+  #audio-panel button::before,.game .progress>i {transition:none}
+}
