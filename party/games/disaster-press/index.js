@@ -98,7 +98,8 @@ async function advance(d,ctx){
       if(!bot||!norm(bot)||[...r.plans.values()].some(p=>norm(p.plan)===norm(bot))||(d.solo&&norm(bot)===norm(r.item.script)))throw new Error('AI 留稿無效');
     } catch {r.practice=d.solo?'solo-scripted':'scripted';bot=r.item.script;}
     if(d.solo){
-      const exercise=SOLO_PRACTICE[DECK.indexOf(r.item)];
+      // Restored cards have the same situation but a different object identity.
+      const exercise=SOLO_PRACTICE[DECK.findIndex(item=>item.situation===r.item.situation)];
       r.cards=shuffled([
         {id:id(),authorId:null,plan:bot},
         {id:id(),authorId:'script:decoy',plan:r.practice?exercise.decoy:r.item.script}

@@ -1,6 +1,9 @@
 'use strict';
 (() => {
 const labels = {
+'生圖只使用命中的題庫特徵。原文會在揭曉時顯示給同房玩家。':'Only matched features are used to generate images. Players in this room see the original text at reveal.',
+'未命中畫面特徵，略過生圖':'No features matched. Image generation skipped.',
+'伺服器重啟，改用文字計分':'Server restarted. Scored by prompt.',
 'AI 猜題':'AI guess','AI 預測結果':'AI outcomes',
 '生圖服務未啟用或無法使用':'Image generation unavailable','生圖額度已用完':'Image quota exhausted',
 '生圖逾時':'Image generation timed out','生圖連線失敗':'Image service unreachable',

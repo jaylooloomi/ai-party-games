@@ -3,8 +3,9 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const {createRoomStore,TTL} = require('./lib/room-store');
 const { DECK, scorePrompt, botPrompt, shuffledDeck } = require('./lib/game');
-const { generateImage } = require('./lib/images');
+const { generateImage, agyEnabled } = require('./lib/images');
 const { createParty } = require('./party/rooms');
 const { readLocalReference, configuration, judgeImage } = require('./lib/judge');
 const visionEnabled=()=>process.env.PC_SCORING==='vision' && !!configuration();
@@ -14,6 +15,8 @@ function int(value, fallback, min, max) {
   return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
 }
 const PORT = int(process.env.PORT, 3000, 0, 65535);
+const store = require.main===module && process.env.PC_ROOM_DIR!=='off'
+  ? createRoomStore(process.env.PC_ROOM_DIR || path.join(__dirname,'.room-state',String(PORT))) : null;
 const PROMPT_SECONDS = int(process.env.PROMPT_SECONDS, 90, 1, 600);
 const LEGACY_PLAYER_LIMIT=12;
 const localFixture = process.env.NODE_ENV==='development' && process.env.PC_AGY_FIXED==='1' && require.main?.filename===path.join(__dirname,'tools','agy-local.cjs');
@@ -31,7 +34,7 @@ const auth = (room, value) => typeof value === 'string' && room.players.find(p =
 function roomCode() {
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let code;
-  do { code = Array.from({length:5}, () => chars[crypto.randomInt(chars.length)]).join(''); } while (rooms.has(code)||festival.reserved(code));
+  do { code = Array.from({length:5}, () => chars[crypto.randomInt(chars.length)]).join(''); } while (rooms.has(code)||party.rooms.has(code)||festival.reserved(code));
   return code;
 }
 function newRoom(body,group) {
@@ -41,6 +44,7 @@ function newRoom(body,group) {
     submissions: new Map(), results: [], roundFailure: null, rankedRounds: 0, deadline: null, timer: null, generation: null,
     clients: new Set(), lastActive: Date.now(), diagnostics: [] };
   rooms.set(room.code, room);
+  if(!group)store?.save('duel',room);
   return {room, player:host};
 }
 function publicState(room, viewer) {
@@ -49,7 +53,7 @@ function publicState(room, viewer) {
   return {
     code: room.code, diagnosticId:room.trace, hostId: room.hostId, phase: room.phase, round: room.round, roundsTotal: room.roundsTotal,
     deadline: room.deadline, serverNow: Date.now(), roundMode: room.roundMode, roundFailure:room.roundFailure,
-    diagnostics: room.diagnostics, vision:visionEnabled() && !room.players.some(p=>p.bot),
+    diagnostics: room.diagnostics, featureImages:agyEnabled(), vision:visionEnabled() && !room.players.some(p=>p.bot),
     generation: room.phase === 'generating' ? {done: [...room.submissions.values()].filter(s=>s.prompt && !['pending','no-image'].includes(s.status)).length, total: [...room.submissions.values()].filter(s=>s.prompt && s.status!=='no-image').length} : null,
     players: room.players.map(p => ({id:p.id,name:p.name,bot:p.bot,score:p.score,wins:p.wins,online:p.online,left:!!p.left,submitted:room.submissions.has(p.id),
       imageStatus: room.phase==='generating' ? (room.submissions.get(p.id)?.prompt ? room.submissions.get(p.id).status : 'skipped') : undefined})),
@@ -62,8 +66,9 @@ function publicState(room, viewer) {
   };
 }
 function imagePath(room, s) { return '/api/rooms/'+room.code+'/image/'+s.entryId; }
-function broadcast(room) {
+function broadcast(room, changed=true) {
   room.lastActive = Date.now();
+  if(changed && rooms.get(room.code)===room)store?.save('duel',room);
   for (const client of room.clients) {
     if (client.res.destroyed || !client.res.write('data: '+JSON.stringify(publicState(room,client.player))+'\n\n')) {
       client.res.destroy();
@@ -89,7 +94,7 @@ function setTimer(room, seconds, fn) {
 // With agy on, reference images are generated from each scene's prompt; otherwise the bundled photos are used.
 const sceneCache = process.env.PC_IMAGE_PROVIDER==='agy' ? require('./lib/scenes').createSceneCache({
   dir: process.env.PC_SCENE_CACHE || path.join(__dirname,'.scene-cache'), deck: DECK,
-  generate: (prompt,seed,signal) => generateImage(prompt,seed,signal),
+  generate: (_,seed,signal,sceneId) => generateImage({kind:'reference',sceneId},seed,signal),
   log: (event,id,cause) => { if(process.env.PROMPT_CLASH_LOG!=='off')console.info(JSON.stringify({scope:'prompt-clash',event,scene:id,...(cause?{cause}:{}),at:new Date().toISOString()})); }
 }) : null;
 function startRound(room) {
@@ -103,7 +108,7 @@ function startRound(room) {
 function submit(room,player,prompt) {
   room.submissions.set(player.id,{entryId:id(),prompt,status:prompt?'pending':'skipped',image:null});
 }
-async function reveal(room) {
+async function reveal(room, expiredOffline=false) {
   if (room.phase!=='prompt') return;
   stopTimer(room);
   for (const p of room.players) if (!room.submissions.has(p.id)) submit(room,p,'');
@@ -123,13 +128,15 @@ async function reveal(room) {
     if(bots.has(pid))s.status='no-image';else drawn.push(s);
   }
   if(!drawn.length)return settle(room,'prompt');
+  if(expiredOffline)return finishInterrupted(room);
   room.phase='generating';
   record(room,'image-start',{count:drawn.length});
   const generation=new AbortController(); room.generation=generation;
   setTimer(room,GENERATE_SECONDS,()=>generation.abort());
   broadcast(room);
   await Promise.all(drawn.map(async s=>{
-    try {s.image=await generateImage(s.prompt,room.code+room.round+s.entryId,generation.signal);s.status='ready';}
+    const input=agyEnabled()?{kind:'player',sceneId:room.scene.id,hits:s.hits}:s.prompt;
+    try {s.image=await generateImage(input,room.code+room.round+s.entryId,generation.signal);s.status='ready';}
     catch(e){s.status='failed';s.failure=/^(?:generation-timeout|provider-[a-z-]+|provider-http-[1-5][0-9]{2})$/.test(e?.code||'')?e.code:'provider-error';}
     if(room.generation===generation)broadcast(room);
   }));
@@ -160,6 +167,34 @@ async function reveal(room) {
   }
   settle(room,'prompt');
 }
+function finishInterrupted(room){
+  for(const s of room.submissions.values()){
+    if(s.status==='pending'){s.status='failed';s.failure='server-restart';}
+  }
+  record(room,'server-restart');
+  settle(room,'prompt');
+}
+function restoreRooms(){
+  for(const [code,r] of store.load('duel')){
+    if(!(r.submissions instanceof Map)||!Array.isArray(r.deck))continue;
+    r.clients=new Set();
+    r.timer=null;r.generation=null;
+    for(const p of r.players)p.online=!!p.bot;
+    rooms.set(code,r);
+    if(r.phase==='generating')finishInterrupted(r);
+    if(r.phase==='prompt'){
+      // Preserve the original deadline. Expired turns score locally without a new CLI call.
+      const remaining=r.deadline-Date.now();
+      if(remaining<=0)void reveal(r,true);
+      else {
+        r.timer=setTimeout(()=>void reveal(r),remaining);
+        r.timer.unref();
+      }
+    }
+  }
+  party.restore();
+  festival.restore();
+}
 function settle(room,mode,reason=null){
   stopTimer(room); room.generation=null; room.roundMode=mode; room.roundFailure=reason;
   record(room,reason||(mode==='vision'?'vision-scored':'prompt-scored'),{count:[...room.submissions.values()].filter(s=>s.prompt).length});
@@ -182,7 +217,7 @@ function settle(room,mode,reason=null){
   room.phase=room.round>=room.roundsTotal?'finished':'scored';broadcast(room);
 }
 function reset(room) {
-  stopTimer(room); room.generation?.abort(); room.generation=null; room.phase='lobby'; room.round=0; room.scene=null;
+  stopTimer(room); room.generation?.abort(); room.generation=null; room.phase='lobby'; room.round=0; room.scene=null;room.sceneImage=null;
   room.submissions.clear(); room.diagnostics=[]; room.results=[]; room.roundFailure=null; room.rankedRounds=0; room.roundMode=null;
   room.players=room.players.filter(p=>!p.left);for(const p of room.players){p.score=0;p.wins=0;} broadcast(room);
 }
@@ -204,9 +239,9 @@ const assetNames={
   '/stage.js':['stage.js','text/javascript; charset=utf-8'],
   '/stage.css':['stage.css','text/css; charset=utf-8'],
   '/i18n.js':['i18n.js','text/javascript; charset=utf-8'],'/i18n.css':['i18n.css','text/css; charset=utf-8'],'/matsuri.webp':['matsuri.webp','image/webp'],'/party.css':['party.css','text/css; charset=utf-8'],'/party.js':['party.js','text/javascript; charset=utf-8'],'/gallery.css':['gallery.css','text/css; charset=utf-8'],'/gallery.js':['gallery.js','text/javascript; charset=utf-8']};
-const party=createParty({reserved:code=>festival.reserved(code)});
+const party=createParty({reserved:code=>festival.reserved(code)||rooms.has(code),store});
 const festival=require('./lib/festival').createFestival({
-  rooms,party,readBody,sendJson,error,
+  rooms,party,readBody,sendJson,error,store,
   startImage(group){
     if(rooms.size>=MAX_ROOMS)return false;
     const {room}=newRoom({rounds:3},group);
@@ -276,9 +311,9 @@ const server=http.createServer(async(req,res)=>{
       if(action==='state')return sendJson(res,200,publicState(room,player));
       if(room.clients.size>=24)return error(res,429,'連線數過多');
       res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform',Connection:'keep-alive','X-Accel-Buffering':'no'});
-      const client={res,player};room.clients.add(client);player.online=true;broadcast(room);
+      const client={res,player};room.clients.add(client);player.online=true;broadcast(room,false);
       const ping=setInterval(()=>res.write(': ping\n\n'),20000);ping.unref();
-      res.once('close',()=>{clearInterval(ping);room.clients.delete(client);player.online=[...room.clients].some(c=>c.player.id===player.id);broadcast(room);});
+      res.once('close',()=>{clearInterval(ping);room.clients.delete(client);player.online=[...room.clients].some(c=>c.player.id===player.id);broadcast(room,false);});
       return;
     }
     if(req.method!=='POST')return error(res,405,'不支援此方法');
@@ -318,7 +353,7 @@ const server=http.createServer(async(req,res)=>{
       if(room.phase==='lobby')room.players=room.players.filter(p=>p.id!==me.id);
       else { me.left=true; me.online=false; }
       for(const c of room.clients)if(c.player.id===me.id){room.clients.delete(c);c.res.end();}
-      if(!humans(room).length){stopTimer(room);room.generation?.abort();room.generation=null;rooms.delete(room.code);}
+      if(!humans(room).length){stopTimer(room);room.generation?.abort();room.generation=null;rooms.delete(room.code);store?.remove('duel',room.code);}
       else {
         if(host)room.hostId=humans(room)[0].id;broadcast(room);
         if(room.phase==='prompt'&&humans(room).every(p=>room.submissions.has(p.id)))void reveal(room);
@@ -327,9 +362,20 @@ const server=http.createServer(async(req,res)=>{
     return sendJson(res,200,{ok:true});
   }catch(e){if(!res.headersSent&&!res.destroyed)return error(res,e.status||500,e.status?e.message:'伺服器發生錯誤');if(!res.destroyed)res.end();}
 });
-const cleanup=setInterval(()=>{for(const [code,room] of rooms){if(!room.clients.size&&Date.now()-room.lastActive>3600000){stopTimer(room);room.generation?.abort();room.generation=null;rooms.delete(code);}}},60000);cleanup.unref();
-if(require.main===module)server.listen(PORT,()=>{
-  console.log('Prompt Clash running at http://localhost:'+PORT);
+const cleanup=setInterval(()=>{
+  party.maintain();
+  for(const [code,room] of rooms){
+    if(room.clients.size){
+      room.lastActive=Date.now();store?.touch('duel',code);
+    }else if(Date.now()-room.lastActive>TTL){
+      stopTimer(room);room.generation?.abort();room.generation=null;
+      rooms.delete(code);store?.remove('duel',code);
+    }
+  }
+},60000);cleanup.unref();
+if(require.main===module)server.listen(PORT,process.env.PC_BIND||undefined,()=>{
+  if(store)restoreRooms();
+  console.log('AI Party Games running at http://localhost:'+server.address().port);
   if(sceneCache)void sceneCache.warm();
 });
 module.exports={server,rooms};

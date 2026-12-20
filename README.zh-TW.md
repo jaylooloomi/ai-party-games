@@ -55,6 +55,48 @@ npm start
 
 伺服器預設使用 3000 埠，可用 `PORT` 改埠。專案附有 `Dockerfile`（基底映像 `node:22-alpine`），但這次改寫 README 時我沒有實際建置或執行它。
 
+### 選用 Antigravity 生圖（Windows 主持人）
+
+只要執行上面的安裝步驟，四款遊戲就能玩。一般 `npm start` 使用內建題圖與文字計分，不需要帳號或金鑰。安裝 npm 套件不會安裝 Antigravity。手機玩家只需要瀏覽器。
+
+1. 按 [Google 官方 CLI 安裝指南](https://antigravity.google/docs/getting-started/?app=antigravity&tab=cli) 安裝 Windows 版 **Antigravity CLI**，使用預設路徑 `%LOCALAPPDATA%\agy\bin\agy.exe`。只安裝 IDE 無法保證有此執行檔。
+2. 以日後開房的 Windows 使用者開新 PowerShell，切到專案根目錄。執行下列指令，依畫面提示完成首次設定和瀏覽器登入。
+
+```powershell
+agy --version
+agy login
+npm.cmd run check:agy
+```
+
+檢查會確認 CLI、必要參數和登入狀態，不會生圖。若找不到 `agy`，重開終端機或用 `& "$env:LOCALAPPDATA\agy\bin\agy.exe" login`。帳號還需要有圖片生成權限和足夠額度。這個整合使用已登入的 CLI，不讀取專案內的 API 金鑰。
+
+3. **開啟生圖會使用額度。** 第一次啟動可能先生成五張缺少的題圖，後續沿用快取。真人投稿命中題庫特徵才會嘗試生圖。伺服器只把固定特徵送給 CLI，玩家原文仍會在同房揭曉。只在可信任的區網使用。請按需求擇一啟動。
+
+```powershell
+# 背景執行，3100 埠，含 Antigravity。重跑會重啟本專案的 live
+powershell.exe -NoProfile -File .\tools\start-live.ps1
+```
+
+若只要測試連線，可改用以下指令，無須登入。
+
+```powershell
+powershell.exe -NoProfile -File .\tools\start-live.ps1 -NoImages
+```
+
+結束後，使用以下指令關閉。若 3100 埠的程序、啟動路徑與 `live.pid` 不符，腳本會拒絕停止它。舊版腳本啟動的程序沒有新版識別標記，須先確認來源再手動關閉。
+
+```powershell
+powershell.exe -NoProfile -File .\tools\start-live.ps1 -Stop
+```
+
+若偏好前景執行，可在同一個 PowerShell 設 `$env:PC_IMAGE_PROVIDER = 'agy'` 後執行 `npm.cmd start`（預設 3000 埠）。按 Ctrl+C 停止，再用 `Remove-Item Env:PC_IMAGE_PROVIDER` 取消設定。遊戲生圖失敗會改用文字計分。其他遊戲的即時 AI 與看圖評分需另行設定。詳見[開房與額度說明](docs/festival-host.md)。
+
+### 重啟後繼續遊戲
+
+保留原本分頁，以相同主機網址和埠重啟。未過期的房間會自動載入，倒數包含停機時間。若生圖中斷，會保留已完成的圖片並以文字結算，不會重送該回合的生圖請求。未送出的草稿不會存到伺服器。
+
+預設將房間寫入 `.room-state/<埠>/`。檔案包含座位權杖、暱稱、提交內容及圖片，**未加密，請限制存取，不要上傳或分享**。閒置一小時後清理，停機期間過期的資料在下次啟動時清理。可用 `PC_ROOM_DIR` 指定專用的私人目錄，或設成 `off` 只用記憶體。不要讓多個程序共用相同目錄。容器重建時要保留資料，請掛載可寫入的持久化磁碟區到 `/app/.room-state`。
+
 ## 使用方式
 
 1. **主持人。** 在主機上打開網站、輸入暱稱並開房。
@@ -66,14 +108,14 @@ npm start
 | 變數 | 用途 |
 | --- | --- |
 | `PROMPT_SECONDS` | 提示詞回合的時限（預設 90 秒）。 |
-| `MAX_ROOMS` | 記憶體中最多保留的房間數（預設 30）。 |
+| `MAX_ROOMS` | 生圖對決的房間數上限（預設 30）。 |
 | `PC_IMAGE_PROVIDER=agy` | 選擇啟用本機 Antigravity 生圖，預設關閉。 |
 
 ## 實際驗證
 
 以下只列出本倉庫有記錄的結果。
 
-- **自動化測試。** 2026-12-20 本機執行 `npm test`，81 項全數通過。測試不呼叫正式生圖服務。
+- **自動化測試。** 2026-12-20 本機執行 `npm test`，88 項全數通過，包含跨程序重啟與生圖參數檢查。測試使用模擬生圖服務。
 - **手機尺寸瀏覽器測試。** `tools/party-e2e` 用兩個 390 px 手機瀏覽器，把三款新遊戲各玩到結束；記錄為 82 項檢查全數通過，連跑兩次（見 [docs/party-gallery/README.md](docs/party-gallery/README.md)）。
 - **跨裝置排版。** 四款遊戲在 Chromium 與 WebKit 各完成 232 次版面檢查，涵蓋 11 種螢幕尺寸。參見[重跑方式](tools/party-e2e/README.md)。
 - **本機生圖時間。** 單張 Antigravity 生圖在一次本機實測中用了 49 秒；另一次雙人局中，兩張圖都在 37 秒內完成（見 [docs/festival-host.md](docs/festival-host.md)）。
@@ -83,7 +125,7 @@ npm start
 ## 為什麼
 
 - **計分透明。** 生圖對決計算提示詞中十項可見特徵，不藏在視覺模型裡，玩家看得出哪些字得分。
-- **預設不生圖。** 玩家的提示詞不會送往生圖服務，除非主持人主動開啟。房間存在伺服器記憶體中，重啟即清空。
+- **預設不生圖。** 啟用 Antigravity 後，生圖對決只會送出命中的固定特徵。
 - **筆電就能跑。** 沒有資料庫，也不需要建置步驟。`npm ci` 與 `npm start` 就是全部設定。
 
 ## 運作方式
@@ -130,14 +172,14 @@ npm start
 不需要。玩家掃 QR code，用瀏覽器即可。要讓 QR code 指向手機連得到的網址，主持人必須用區網位址打開伺服器。
 
 **房間為什麼不見了？**
-房間存在記憶體中，伺服器重啟就會清空，也不會在多個程序之間共用。
+請確認房間未過期、分頁仍保有原本的座位權杖，且伺服器使用同一份存檔及相同網址。關閉分頁、清除網站資料或變更主機位址可能讓瀏覽器失去原有座位。
 
 **可以部署到 GitHub Pages 嗎？**
 [GitHub Pages 展示頁](https://jaylooloomi.github.io/ai-party-games/)可以切換四款遊戲、查看實際畫面和試聽音效。要開房遊玩，請先[啟動 Node.js 伺服器](#安裝)。執行 `npm run build:pages` 可從遊戲大廳產生靜態頁，輸出至 `dist/`。
 
 ## 限制
 
-- **房間存在記憶體。** 重啟即失，也不能跨多個伺服器程序共用。
+- **單機存檔。** 不支援多程序共享，也無法復原啟用存檔前已遺失的房間。
 - **一般生圖功能停用。** 預設不會把玩家的提示詞送往生圖服務。選用的 Antigravity 路徑用於本機驗證，風險見 [docs/festival-host.md](docs/festival-host.md)。
 - **計分依關鍵字。** 只檢查文字中的特徵，遇到複雜說法可能漏判或誤判。
 - **派對遊戲未接即時 AI。** 沒有模型時使用預寫的練習素材。

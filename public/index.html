@@ -51,7 +51,13 @@ function connect(){
   es=new EventSource(roomPath()+'/events?token='+encodeURIComponent(me.token));
   es.onopen=()=>conn.textContent='● 已連線';
   es.onmessage=e=>{conn.textContent='● 已連線';applyState(JSON.parse(e.data));};
-  es.onerror=async()=>{conn.textContent='連線中斷，正在重連…';try{await request(roomPath()+'/state?token='+encodeURIComponent(me.token));}catch(e){if([403,404].includes(e.status)){clearSession();showErr(e)}}};
+  const source=es;
+  es.onerror=async()=>{
+    conn.textContent='連線中斷，正在重連…';
+    try{await request(roomPath()+'/state?token='+encodeURIComponent(me.token));}
+    catch(e){if(source===es&&[403,404].includes(e.status)){clearSession();showErr(e)}}
+    if(source.readyState===EventSource.CLOSED)setTimeout(()=>{if(source===es)connect()},2500);
+  };
 }
 function clearSession(){es?.close();es=null;me=null;state=null;draft='';draftKey='';lastRenderKey='';sessionStorage.removeItem('prompt-clash-session');history.replaceState(null,'',location.pathname);conn.textContent='';render();}
 function connectButton(id,fn){const el=$(id);if(el)el.onclick=()=>fn(el)}
@@ -86,7 +92,9 @@ function resultCard(r,labelsEn={}){
   };
   const details=r.judgment?'<p>'+esc(r.judgment.reason)+'</p>':count===null?'':'<p>命中 · '+list(r.hits)+'</p><p class="hint">未命中 · '+list(r.misses)+'</p>';
   const artwork=r.imageUrl?image(r.imageUrl,'生成圖'):r.imageStatus==='failed'
-    ?'<div class="image-error">'+(r.imageFailure==='provider-quota'?'Antigravity 生圖額度暫時用完，文字照常計分':'生圖失敗或未啟用，文字照常計分')+'</div>':r.imageStatus==='no-image'?'<div class="image-error">電腦玩家不生圖，文字照常計分</div>':'';
+    ?'<div class="image-error">'+(r.imageFailure==='provider-no-features'?'未命中畫面特徵，略過生圖':
+      r.imageFailure==='server-restart'?'伺服器重啟，改用文字計分':
+      r.imageFailure==='provider-quota'?'Antigravity 生圖額度暫時用完，文字照常計分':'生圖失敗或未啟用，文字照常計分')+'</div>':r.imageStatus==='no-image'?'<div class="image-error">電腦玩家不生圖，文字照常計分</div>':'';
   return '<article class="work '+(r.winner?'winner':'')+'">'+artwork+
     '<div class="body"><b>'+(r.winner?'👑 ':'')+'<span translate="no">'+esc(r.name)+'</span>'+' · '+score+
     '</b><p class="prompt">'+esc(r.prompt)+'</p>'+details+'</div></article>';
@@ -118,6 +126,7 @@ function render(){
   if(phase==='lobby'){
     html+='<div class="card"><p class="hint" style="text-align:center">邀請好友加入遊戲</p><div class="code">'+esc(state.code)+'</div><div class="row"><button id="copy" class="ghost">複製邀請連結</button>'+(host()?'<button id="bot" class="secondary">＋ 機器人</button><button id="remove" class="ghost" '+(!state.players.some(p=>p.bot)?'disabled':'')+'>－ 機器人</button>':'')+'</div><p class="hint">'+state.roundsTotal+' 回合 · '+state.players.length+'/12 人 · 文字命中計分</p>'+playersHtml()+'<p></p>'+(host()?'<button id="start" style="width:100%" '+(state.players.length<2?'disabled':'')+'>開始遊戲</button>':'<p class="hint">等待房主開始…</p>')+'</div>';
   }else if(phase==='prompt'){
+    if(state.featureImages)html+='<p class="hint">生圖只使用命中的題庫特徵。原文會在揭曉時顯示給同房玩家。</p>';
     html+='<div class="card">'+timer+'<div class="progress"><i style="width:'+submitted/humans.length*100+'%"></i></div><p class="hint">'+submitted+'/'+humans.length+' 位玩家已送出 · 全部送出就立刻開始生圖</p>'+statusList('prompt')+'<div class="prompt-layout"><div>'+image(state.scene.image,'原圖','target')+'</div><div><h2>重現這張圖</h2><p class="hint">'+(state.vision?'AI 將比較題目圖與作品圖。若生圖或評分失敗，全員改用文字計分。':'用中文描述看見的十項元素，同義詞不重複計分。')+'</p>'+(myPlayer()?.submitted?'<p>✓ 已送出，等待其他玩家</p>':'<label for="prompt">你的 Prompt</label><textarea id="prompt" maxlength="500" rows="6" placeholder="描述你看見的畫面…">'+esc(draft)+'</textarea><p class="hint" id="count">'+draft.length+'/500 字</p><button id="submit" style="width:100%">送出 Prompt</button>')+'</div></div></div><div class="card">'+playersHtml()+'</div>';
   }else if(phase==='generating'){
     const g=state.generation;
@@ -128,7 +137,8 @@ function render(){
   }
   if(state.diagnostics?.length){
     const names={'judge-start':'AI 評分中','vision-scored':'AI 評分完成','judge-failed':'AI 評分失敗','prompt-open':'開始投稿','image-start':'開始生圖','image-complete':'生圖完成','prompt-scored':'文字計分完成','no-submissions':'無有效投稿'};
-    const reasons={'provider-unavailable':'生圖服務未啟用或無法使用','provider-quota':'生圖額度已用完',
+    names['server-restart']='伺服器重啟，改用文字計分';
+    const reasons={'provider-no-features':'未命中畫面特徵，略過生圖','provider-unavailable':'生圖服務未啟用或無法使用','provider-quota':'生圖額度已用完',
       'generation-timeout':'生圖逾時','provider-network':'生圖連線失敗'};
     const lines=state.diagnostics.slice().reverse().map(d=>{
       const timestamp=esc(new Date(d.at).toTimeString().slice(0,8));
@@ -164,7 +174,7 @@ function render(){
   if($('timer')&&state.deadline){const update=()=>{const remaining=Math.max(0,Math.ceil((state.deadline-Date.now()-clockOffset)/1000));$('timer').textContent=remaining+' 秒';$('timer').classList.toggle('urgent',remaining<=10)};update();tick=setInterval(update,250)}
 }
 (async()=>{const requested=new URLSearchParams(location.search).get('room');if(me&&(!requested||requested.toUpperCase()===me.code)){
-try{applyState(await request(roomPath()+'/state?token='+encodeURIComponent(me.token)));connect()}catch(e){clearSession();showErr(e)}
+connect();
 }else{me=null;renderHome()}})();
 </script>
 </body>

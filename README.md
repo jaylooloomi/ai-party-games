@@ -55,6 +55,48 @@ npm start
 
 The server listens on port 3000 by default. Set `PORT` to change it. A `Dockerfile` is included (base image `node:22-alpine`); I have not built or run it as part of this README update.
 
+### Optional Antigravity images on a Windows host
+
+All four games work after the basic install. By default, `npm start` uses bundled reference pictures and prompt scoring. No account or key is required. The npm packages do not install Antigravity. Players only need a browser.
+
+1. Follow [Google’s CLI installation guide](https://antigravity.google/docs/getting-started/?app=antigravity&tab=cli) to install **Antigravity CLI** at the default Windows path `%LOCALAPPDATA%\agy\bin\agy.exe`. Check for the CLI even if you already have the IDE.
+2. Open a new PowerShell window as the Windows user who will host the game. From the repository root, complete the initial setup and browser sign-in.
+
+```powershell
+agy --version
+agy login
+npm.cmd run check:agy
+```
+
+The check verifies the executable, required flags and login without generating an image. If PowerShell cannot find `agy`, reopen it or run `& "$env:LOCALAPPDATA\agy\bin\agy.exe" login`. The account still needs image access and quota. This integration uses the CLI session, without a project API key.
+
+3. **Image generation uses quota.** The first launch can generate up to five missing reference pictures before anyone plays. Later launches reuse cached pictures. Player images use only matched features from a fixed vocabulary. Players see the original text at reveal. Use a trusted LAN. Choose one launch mode.
+
+```powershell
+# Start or restart the background server on port 3100 with Antigravity
+powershell.exe -NoProfile -File .\tools\start-live.ps1
+```
+
+To test on port 3100 without signing in, use this command instead.
+
+```powershell
+powershell.exe -NoProfile -File .\tools\start-live.ps1 -NoImages
+```
+
+To stop the background service, run the following command. The script refuses to stop a process unless the port owner, launch path and `live.pid` match. Verify and stop any older, unmarked instance manually before switching to this script.
+
+```powershell
+powershell.exe -NoProfile -File .\tools\start-live.ps1 -Stop
+```
+
+For foreground use, set `$env:PC_IMAGE_PROVIDER = 'agy'` and run `npm.cmd start` in the same PowerShell window (port 3000 by default). Stop with Ctrl+C and unset with `Remove-Item Env:PC_IMAGE_PROVIDER`. Image failures fall back to prompt scoring. The other games’ AI and vision judging have separate settings.
+
+### Resume after a restart
+
+Keep the original tab open and restart on the same host and port. The server restores unexpired rooms. Deadlines include downtime. If image generation was interrupted, completed images are preserved and prompt scoring finishes the round without resubmitting it. Unsent drafts are not saved on the server.
+
+Rooms are stored under `.room-state/<port>/`. **These unencrypted files include seat tokens, names, submissions and images. Keep them private.** Idle rooms expire after one hour. If the server is stopped, expired snapshots are removed at the next launch. Set `PC_ROOM_DIR` to a private directory for one process only, or to `off` for memory-only play. Mount a writable volume at `/app/.room-state` to retain rooms when replacing a container.
+
 ## Usage
 
 1. **Host.** Open the site on the host machine, enter a nickname, and create a room.
@@ -66,14 +108,14 @@ Other useful environment variables (see `server.js` and [docs/festival-host.md](
 | Variable | Purpose |
 | --- | --- |
 | `PROMPT_SECONDS` | Time limit for a prompt round (default 90). |
-| `MAX_ROOMS` | Maximum rooms held in memory (default 30). |
+| `MAX_ROOMS` | Maximum Image Duel rooms (default 30). |
 | `PC_IMAGE_PROVIDER=agy` | Opt in to local Antigravity image generation. Off by default. |
 
 ## Field-tested
 
 Only results that are recorded in this repository are listed here.
 
-- **Automated tests.** `npm test` passed 81 of 81 tests locally on 2026-12-20. The suite does not call a live image provider.
+- **Automated tests.** `npm test` passed 88 of 88 tests locally on 2026-12-20, including process restarts and CLI argument checks. Image providers were mocked.
 - **Phone-sized browser run.** `tools/party-e2e` drives two 390 px phone browsers through all three new games to completion. It records 82 checks that pass, run twice ([docs/party-gallery/README.md](docs/party-gallery/README.md)).
 - **Responsive layouts.** All four games passed 232 layout checks per engine in Chromium and WebKit across 11 viewport sizes. See [how to run the checks](tools/party-e2e/README.md).
 - **Local image generation timing.** A single Antigravity image took 49 seconds in one local run. Two images in a two-player round both finished within 37 seconds in another run ([docs/festival-host.md](docs/festival-host.md)).
@@ -83,7 +125,7 @@ Not yet verified: a full game round with real image generation for every player,
 ## Why
 
 - **Scoring is transparent.** Image Duel counts ten visible features in the prompt text. Nothing is hidden inside a vision model, so a player can see exactly which words earned points.
-- **Image generation is off by default.** Player prompts are not sent to an image provider unless the host opts in. Rooms live in server memory and clear on restart.
+- **Image generation is off by default.** When enabled, Antigravity receives only matching game features for player images.
 - **It runs on a laptop.** There is no database and no build step. `npm ci` and `npm start` are the whole setup.
 
 ## How it works
@@ -130,14 +172,14 @@ Image Duel checks the prompt for ten visible features of the reference, with syn
 Yes. They scan the QR code and use the browser. The host must open the server by its LAN address for the QR code to point to a phone-reachable URL.
 
 **Why did my room disappear?**
-Rooms are kept in memory. A server restart clears them, and the server does not share rooms across processes.
+Check the room expiry, server data directory and original browser tab. Closing the tab, clearing site data or switching the host address can lose your seat.
 
 **Can I deploy this to GitHub Pages?**
 The [GitHub Pages preview](https://jaylooloomi.github.io/ai-party-games/) lets you browse the four games, view screenshots and try the audio controls. To play, [run the Node.js server](#install). Build the static preview from the lobby with `npm run build:pages`. The output is in `dist/`.
 
 ## Limitations
 
-- **Rooms are in memory.** They are lost on restart and cannot be shared across server processes.
+- **Single-server storage.** Multiple processes cannot share snapshots. Rooms lost before storage was enabled cannot be recovered.
 - **Ordinary image generation is disabled.** Players' prompts are not sent to an image service by default. The optional Antigravity path is for local validation and carries the risks described in [docs/festival-host.md](docs/festival-host.md).
 - **Scoring is keyword-based.** It checks features in the text and can miss or misjudge complex phrasing.
 - **No live AI in the party games.** Without a model, they use scripted practice material.

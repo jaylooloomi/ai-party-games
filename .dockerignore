@@ -4,3 +4,8 @@ node_modules
 .env
 *.log
 test
+.room-state
+.scene-cache
+logs
+live.pid
+dist
