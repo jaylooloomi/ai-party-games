@@ -14,9 +14,9 @@
    const current=q('landscape');
    const next=new Image();
    next.alt='';
-   next.src='/arcade-art/sky-0'+(index+1)+'.webp';
    const scene=current.parentElement;
    const thumbnail=cards[index].querySelector('img').src;
+   next.src=thumbnail.replace('-sm.webp','.webp');
    if(!current.src)scene.style.backgroundImage='url("'+thumbnail+'")';
    next.decode().then(()=>{
      if(active!==index||!current.isConnected)return;
@@ -32,7 +32,7 @@
  }
  function select(value){
    active=(value+games.length)%games.length;
-   sessionStorage.setItem("festival-card",String(active));
+   try{sessionStorage.setItem("festival-card",String(active));}catch{}
    for(const [i,card] of cards.entries()){
      card.setAttribute('aria-pressed',String(i===active));
    }
@@ -44,7 +44,8 @@
    initialized=true;
    const g=games[active];
    q('arcade-tag').textContent=g.tag;q('arcade-title').textContent=g.title;q('arcade-description').textContent=g.desc;
-   q('arcade-count').textContent='0'+(active+1)+' / 04';q('arcade-start').href=g.href;
+   q('arcade-count').textContent='0'+(active+1)+' / 04';
+   if(q('arcade-start'))q('arcade-start').href=g.href;
  }
  for(const [i,c] of cards.entries())c.onclick=()=>{if(Date.now()>=skipUntil)select(i);};
  q('arcade-prev').onclick=()=>select(active-1);q('arcade-next').onclick=()=>select(active+1);
@@ -59,8 +60,11 @@
    if(Math.abs(x)>=34&&Math.abs(x)>Math.abs(y)*1.25){skipUntil=Date.now()+350;select(active+(x<0?1:-1));}
  });
  document.addEventListener('pointercancel',()=>{down=null;});
- const saved=Number(sessionStorage.getItem('festival-card'));
+ let saved=0;
+ try{saved=Number(sessionStorage.getItem('festival-card'));}catch{}
  select(games[saved]?saved:0);
+ // The static showcase shares the picker, but has no room controls or server.
+ if(!q('entry'))return;
  const params=new URLSearchParams(location.search);
  const join=params.get('join')?.toUpperCase(),code=join||params.get('host');
  let me=code?JSON.parse(sessionStorage.getItem('festival:'+code)||'null'):null;

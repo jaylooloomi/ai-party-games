@@ -1,0 +1,22 @@
+<div class="preview">
+          <div class="launch">
+            <button type="button" class="primary" id="preview" aria-haspopup="dialog" data-en="View preview">預覽畫面</button>
+            <a class="install-zh" href="{{repo}}/blob/main/README.zh-TW.md#安裝">開房教學</a>
+            <a class="install-en" href="{{repo}}#install">Host a game</a>
+          </div>
+          <p data-en="Lobby preview · Run the Node.js server to play.">大廳展示版 · 開房遊玩需啟動 Node.js 伺服器</p>
+        </div>
+        <dialog id="showcase" aria-labelledby="preview-title">
+          <header>
+            <h2 id="preview-title"></h2>
+            <form method="dialog"><button type="submit" autofocus><span data-en="Close">關閉</span> ×</button></form>
+          </header>
+          <a id="screenshot" target="_blank" rel="noopener">
+            <img alt="" width="1280" height="843">
+            <span data-en="Open full image ↗">查看原圖 ↗</span>
+          </a>
+          <p data-shot="victory" data-en="Describe the picture. Each of the ten details you capture earns points. Tied players share the podium.">寫下題圖的細節，命中十項特徵中的每一項都能得分。總分相同可並列冠軍。</p>
+          <p data-shot="teammates" data-en="Draw a clue for your teammate. After the guesses are in, compare them with the AI guess when available.">畫出線索讓隊友猜題。若有啟用 AI，揭曉時還能比較彼此的答案。</p>
+          <p data-shot="press" data-en="Pitch a disaster response. Read the anonymous entries and try to spot the planted plan.">寫下你的救災方案，再從匿名提案裡找出混進來的那一份。</p>
+          <p data-shot="craft" data-en="Combine ingredients and pass the result to your teammate. Can you reach the target in three moves?">把兩種材料合成新物件，交棒給隊友。試試看能不能在三步內做出目標物。</p>
+        </dialog>

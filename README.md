@@ -9,11 +9,13 @@ Select **English** or **繁體中文** at the top of the lobby or any game. Each
   <a href="package.json"><img src="https://img.shields.io/badge/version-1.1.0-informational" alt="version 1.1.0"></a>
   <img src="https://img.shields.io/badge/platform-desktop%20%7C%20mobile%20browser-lightgrey" alt="platform desktop | mobile browser">
   <img src="https://img.shields.io/badge/Node.js-22%20%7C%2024-339933" alt="Node.js 22 | 24">
-  <a href="test"><img src="https://img.shields.io/badge/tests-80%20passing-brightgreen" alt="tests 80 passing"></a>
+  <a href="https://github.com/jaylooloomi/ai-party-games/actions/workflows/test.yml"><img src="https://github.com/jaylooloomi/ai-party-games/actions/workflows/test.yml/badge.svg?branch=main" alt="Test status"></a>
   <a href="README.zh-TW.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-green" alt="lang 繁體中文"></a>
 </p>
 
-<p align="center"><img src="docs/screenshots/skybound-lobby.webp" width="100%" alt="Sky islands lobby with four illustrated game cards"></p>
+<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><b>Explore the interactive lobby</b></a> · <a href="#install">Host a game</a></p>
+
+<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><img src="docs/screenshots/skybound-lobby.webp" width="100%" alt="Explore the sky islands lobby with four illustrated game cards"></a></p>
 
 Pick a game in the sky islands lobby, enter a nickname and choose **Create room**. Friends can scan the QR code in the waiting room. Host from a LAN address that phones can reach, such as `http://192.168.1.20:3000`, substituting your computer’s IP. The demo room below has closed.
 
@@ -71,7 +73,7 @@ Other useful environment variables (see `server.js` and [docs/festival-host.md](
 
 Only results that are recorded in this repository are listed here.
 
-- **Automated tests.** `npm test` passed 80 of 80 tests locally on 2026-12-20. The suite does not call a live image provider.
+- **Automated tests.** `npm test` passed 81 of 81 tests locally on 2026-12-20. The suite does not call a live image provider.
 - **Phone-sized browser run.** `tools/party-e2e` drives two 390 px phone browsers through all three new games to completion. It records 82 checks that pass, run twice ([docs/party-gallery/README.md](docs/party-gallery/README.md)).
 - **Responsive layouts.** All four games passed 232 layout checks per engine in Chromium and WebKit across 11 viewport sizes. See [how to run the checks](tools/party-e2e/README.md).
 - **Local image generation timing.** A single Antigravity image took 49 seconds in one local run. Two images in a two-player round both finished within 37 seconds in another run ([docs/festival-host.md](docs/festival-host.md)).
@@ -131,7 +133,7 @@ Yes. They scan the QR code and use the browser. The host must open the server by
 Rooms are kept in memory. A server restart clears them, and the server does not share rooms across processes.
 
 **Can I deploy this to GitHub Pages?**
-No. The arcade needs a running Node.js server for rooms and game state.
+The [GitHub Pages preview](https://jaylooloomi.github.io/ai-party-games/) lets you browse the four games, view screenshots and try the audio controls. To play, [run the Node.js server](#install). Build the static preview from the lobby with `npm run build:pages`. The output is in `dist/`.
 
 ## Limitations
 

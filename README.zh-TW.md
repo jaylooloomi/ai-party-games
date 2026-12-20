@@ -9,11 +9,13 @@
   <a href="package.json"><img src="https://img.shields.io/badge/version-1.1.0-informational" alt="version 1.1.0"></a>
   <img src="https://img.shields.io/badge/platform-%E6%A1%8C%E6%A9%9F%20%7C%20%E6%89%8B%E6%A9%9F%E7%80%8F%E8%A6%BD%E5%99%A8-lightgrey" alt="platform 桌機 | 手機瀏覽器">
   <img src="https://img.shields.io/badge/Node.js-22%20%7C%2024-339933" alt="Node.js 22 | 24">
-  <a href="test"><img src="https://img.shields.io/badge/tests-80%20passing-brightgreen" alt="tests 80 passing"></a>
+  <a href="https://github.com/jaylooloomi/ai-party-games/actions/workflows/test.yml"><img src="https://github.com/jaylooloomi/ai-party-games/actions/workflows/test.yml/badge.svg?branch=main" alt="測試狀態"></a>
   <a href="README.md"><img src="https://img.shields.io/badge/lang-English-green" alt="lang English"></a>
 </p>
 
-<p align="center"><img src="docs/screenshots/skybound-lobby.webp" width="100%" alt="浮空群島大廳與四款遊戲選單"></p>
+<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><b>體驗互動大廳</b></a> · <a href="#安裝">開房教學</a></p>
+
+<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><img src="docs/screenshots/skybound-lobby.webp" width="100%" alt="進入浮空群島大廳，預覽四款遊戲"></a></p>
 
 從浮空群島出發，選一款遊戲，輸入暱稱並**建立房間**。朋友用手機掃描等候室的 QR Code 即可加入。請從手機能連到的區網網址開房，例如 `http://192.168.1.20:3000`，並換成主持人電腦的 IP。下圖的示範房間已關閉。
 
@@ -71,7 +73,7 @@ npm start
 
 以下只列出本倉庫有記錄的結果。
 
-- **自動化測試。** 2026-12-20 本機執行 `npm test`，80 項全數通過。測試不呼叫正式生圖服務。
+- **自動化測試。** 2026-12-20 本機執行 `npm test`，81 項全數通過。測試不呼叫正式生圖服務。
 - **手機尺寸瀏覽器測試。** `tools/party-e2e` 用兩個 390 px 手機瀏覽器，把三款新遊戲各玩到結束；記錄為 82 項檢查全數通過，連跑兩次（見 [docs/party-gallery/README.md](docs/party-gallery/README.md)）。
 - **跨裝置排版。** 四款遊戲在 Chromium 與 WebKit 各完成 232 次版面檢查，涵蓋 11 種螢幕尺寸。參見[重跑方式](tools/party-e2e/README.md)。
 - **本機生圖時間。** 單張 Antigravity 生圖在一次本機實測中用了 49 秒；另一次雙人局中，兩張圖都在 37 秒內完成（見 [docs/festival-host.md](docs/festival-host.md)）。
@@ -131,7 +133,7 @@ npm start
 房間存在記憶體中，伺服器重啟就會清空，也不會在多個程序之間共用。
 
 **可以部署到 GitHub Pages 嗎？**
-不行。遊戲館需要執行中的 Node.js 伺服器來管理房間與遊戲狀態。
+[GitHub Pages 展示頁](https://jaylooloomi.github.io/ai-party-games/)可以切換四款遊戲、查看實際畫面和試聽音效。要開房遊玩，請先[啟動 Node.js 伺服器](#安裝)。執行 `npm run build:pages` 可從遊戲大廳產生靜態頁，輸出至 `dist/`。
 
 ## 限制
 
