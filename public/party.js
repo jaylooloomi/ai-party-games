@@ -32,10 +32,12 @@ function connect(){
   events?.close();events=new EventSource(address()+'/events?token='+encodeURIComponent(me.token));
   events.onopen=()=>q('connection').textContent='● 已連線';
   events.onmessage=e=>{q('connection').textContent='● 已連線';accept(JSON.parse(e.data));};
+  const source=events;
   events.onerror=async()=>{
     q('connection').textContent='連線中斷，正在重連…';
     try{await request(address()+'/state?token='+encodeURIComponent(me.token));}
-    catch(e){if([403,404].includes(e.status))reset(e.message);}
+    catch(e){if(source===events&&[403,404].includes(e.status))reset(e.message);}
+    if(source.readyState===EventSource.CLOSED)setTimeout(()=>{if(source===events)connect()},2500);
   };
 }
 function reset(error=''){
@@ -193,4 +195,4 @@ setInterval(()=>{
   const deadline=state?.game?.deadline;
   q('countdown').textContent=deadline?'剩下 '+Math.max(0,Math.ceil((deadline-Date.now())/1000))+' 秒':'';
 },250);
-if(me)request(address()+'/state?token='+encodeURIComponent(me.token)).then(s=>{accept(s);connect();},e=>reset(e.message));
+if(me)connect();

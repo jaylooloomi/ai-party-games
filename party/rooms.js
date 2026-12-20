@@ -1,6 +1,7 @@
 'use strict';
 const {randomBytes,randomInt}=require('node:crypto');
 const {createIA,ready}=require('./ai');
+const {TTL}=require('../lib/room-store');
 const games=Object.freeze({
   'only-teammates':require('./games/only-teammates'),
   'disaster-press':require('./games/disaster-press'),
@@ -22,7 +23,19 @@ async function body(req){
   if(!x||typeof x!=='object'||Array.isArray(x))throw err(400,'資料格式不正確');
   return x;
 }
-function createParty({ai=createIA(),rooms=new Map(),reserved=()=>false}={}){
+function createParty({ai=createIA(),rooms=new Map(),reserved=()=>false,store}={}){
+  // Keep the last completed action while a model is working. A restarted
+  // process must never be stuck on a transient 'busy' screen.
+  function save(r){if(!r.busy)store?.save('party',r);}
+  function restore(){
+    for(const [code,r] of store?.load('party')||[]){
+      if(!Object.hasOwn(games,r.slug)||!r.state||r.busy)continue;
+      r.module=games[r.slug];
+      r.clients=new Set();
+      rooms.set(code,r);
+      arm(r);
+    }
+  }
   function newPlayer(name){
     return {id:randomBytes(9).toString('hex'),token:randomBytes(24).toString('hex'),name:typeof name==='string'&&name.trim()?Array.from(name.trim()).slice(0,20).join(''):'玩家'};
   }
@@ -68,13 +81,26 @@ function createParty({ai=createIA(),rooms=new Map(),reserved=()=>false}={}){
       }catch{note(r,'deadline-error');}finally{
         const moved=phaseStamp(r)!==before;
         if(moved)r.stage++;
-        r.busy=false;broadcast(r);if(moved)arm(r);
+        r.busy=false;save(r);broadcast(r);if(moved)arm(r);
       }
     },Math.max(10,view.deadline-Date.now()+10));
     r.timer.unref();
   }
   function make(r,p){return {slug:r.slug,code:r.code,token:p.token,state:publicState(r,p)};}
-  function sweep(){for(const [key,r] of rooms){if(!r.clients.size&&!r.busy&&Date.now()-r.active>3600000){clearTimeout(r.timer);rooms.delete(key);}}}
+  function sweep(){
+    for(const [key,r] of rooms){
+      if(!r.clients.size&&!r.busy&&Date.now()-r.active>TTL){
+        clearTimeout(r.timer);rooms.delete(key);store?.remove('party',key);
+      }
+    }
+  }
+  function maintain(){
+    sweep();
+    for(const r of rooms.values()){
+      if(r.clients.size)r.active=Date.now();
+      if(Date.now()-r.active<60000)store?.touch('party',r.code);
+    }
+  }
   async function handle(req,res,url){
     if(!url.pathname.startsWith('/api/party/'))return false;
     try {
@@ -87,14 +113,14 @@ function createParty({ai=createIA(),rooms=new Map(),reserved=()=>false}={}){
         const d=await body(req);sweep();if(rooms.size>=60)throw err(503,'房間已達上限，請稍後再試');
         let k;do{k=Array.from({length:WIDTH},()=>ALPHABET[randomInt(ALPHABET.length)]).join('');}while(rooms.has(k)||reserved(k));
         const p=newPlayer(d.name),r={slug,module,code:k,host:p.id,players:[p],state:module.create(),trace:randomBytes(5).toString('hex'),log:[],clients:new Set(),stage:0,busy:false,active:Date.now()};
-        rooms.set(k,r);note(r,'room-created',{players:1});send(res,201,make(r,p));return true;
+        rooms.set(k,r);note(r,'room-created',{players:1});save(r);send(res,201,make(r,p));return true;
       }
       const r=rooms.get(code.toUpperCase());if(!r||r.slug!==slug)throw err(404,'找不到這款遊戲的房間');
       const d=req.method==='POST'?await body(req):null;
       if(req.method==='POST'&&cmd==='join'){
         if(r.state.phase!=='lobby'||r.busy)throw err(409,'這一局已開始');
         if(r.players.length>=12)throw err(409,'房間已滿（最多 12 人）');
-        const p=newPlayer(d.name);r.players.push(p);note(r,'player-joined',{players:r.players.length});broadcast(r);send(res,201,make(r,p));return true;
+        const p=newPlayer(d.name);r.players.push(p);note(r,'player-joined',{players:r.players.length});save(r);broadcast(r);send(res,201,make(r,p));return true;
       }
       const p=r.players.find(x=>x.token===(d?.token??url.searchParams.get('token')));
       if(!p)throw err(403,'房間登入已失效');
@@ -123,7 +149,7 @@ function createParty({ai=createIA(),rooms=new Map(),reserved=()=>false}={}){
         note(r,'action-ok',{action:cmd,ms:Date.now()-start});
       } catch(e){note(r,'action-rejected',{action:cmd,status:e.status||500,ms:Date.now()-start});throw e;} finally {
         if(stamp()!==before)r.stage++;
-        r.busy=false;broadcast(r);arm(r);
+        r.busy=false;save(r);broadcast(r);arm(r);
       }
       send(res,200,publicState(r,p));return true;
     }catch(e){if(!res.headersSent&&!res.destroyed)send(res,e.status||500,{error:e.status?e.message:'遊戲暫時無法處理'});return true;}
@@ -137,9 +163,10 @@ function createParty({ai=createIA(),rooms=new Map(),reserved=()=>false}={}){
     module.start(r.state,{...context(r),playerId:r.host});
     rooms.set(code,r);
     note(r,'festival-start',{players:players.length});
+    save(r);
     arm(r);
     return true;
   }
-  return {handle,rooms,startFestival};
+  return {handle,rooms,startFestival,restore,maintain};
 }
 module.exports={createParty};
