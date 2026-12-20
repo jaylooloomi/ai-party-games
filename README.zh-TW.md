@@ -143,7 +143,9 @@ npm start
 
 ## 授權
 
-MIT，依 [`package.json`](package.json) 宣告。目前倉庫沒有 `LICENSE` 檔，正式發布前應補上；細節見 `docs/release-draft.md`。
+MIT 授權：可自由使用、修改與商用，只要附上作者與來源連結即可。
+
+詳見 [LICENSE](LICENSE)。作者：jaylooloomi · 倉庫：https://github.com/jaylooloomi/ai-party-games
 
 ---
 
