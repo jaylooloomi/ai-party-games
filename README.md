@@ -5,12 +5,12 @@ Select **English** or **繁體中文** at the top of the lobby or any game. Each
 <p align="center"><b>Same image, different prompts. Describe a reference, draw clues, pitch a disaster plan, or race to craft a target.</b></p>
 
 <p align="center">
-  <a href="package.json"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license (declared in package.json)"></a>
-  <a href="package.json"><img src="https://img.shields.io/badge/version-1.1.0-8a63d2" alt="Version 1.1.0"></a>
-  <img src="https://img.shields.io/badge/platform-desktop%20%7C%20mobile%20browser-087e8b" alt="Runs in desktop and mobile browsers">
-  <img src="https://img.shields.io/badge/node-22%20%7C%2024-339933" alt="Node.js 22 or 24">
-  <img src="https://img.shields.io/badge/tests-80%20passing-brightgreen" alt="80 Node tests passing locally on 2026-12-20">
-  <a href="README.zh-TW.md"><img src="https://img.shields.io/badge/lang-繁體中文-green" alt="Read in Traditional Chinese"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license MIT"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/version-1.1.0-informational" alt="version 1.1.0"></a>
+  <img src="https://img.shields.io/badge/platform-desktop%20%7C%20mobile%20browser-lightgrey" alt="platform desktop | mobile browser">
+  <img src="https://img.shields.io/badge/Node.js-22%20%7C%2024-339933" alt="Node.js 22 | 24">
+  <a href="test"><img src="https://img.shields.io/badge/tests-80%20passing-brightgreen" alt="tests 80 passing"></a>
+  <a href="README.zh-TW.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-green" alt="lang 繁體中文"></a>
 </p>
 
 <p align="center"><img src="docs/screenshots/01-arcade.webp" width="42%" alt="Riverside festival home screen with nickname entry and four game cards"> &nbsp; <img src="docs/screenshots/06-mobile-arcade.webp" width="42%" alt="Host lobby with a QR ticket and three players"></p>

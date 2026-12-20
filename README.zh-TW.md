@@ -5,12 +5,12 @@
 <p align="center"><b>看同一張圖，寫出不同的提示詞。也可以描述題圖、畫線索、提出救災方案，或比賽合成目標。</b></p>
 
 <p align="center">
-  <a href="package.json"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT 授權（於 package.json 宣告）"></a>
-  <a href="package.json"><img src="https://img.shields.io/badge/version-1.1.0-8a63d2" alt="版本 1.1.0"></a>
-  <img src="https://img.shields.io/badge/platform-桌機%20%7C%20手機瀏覽器-087e8b" alt="可在桌機與手機瀏覽器執行">
-  <img src="https://img.shields.io/badge/node-22%20%7C%2024-339933" alt="Node.js 22 或 24">
-  <img src="https://img.shields.io/badge/tests-80%20passing-brightgreen" alt="2026-12-20 本機 80 項 Node 測試通過">
-  <a href="README.md"><img src="https://img.shields.io/badge/lang-English-informational" alt="Read in English"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license MIT"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/version-1.1.0-informational" alt="version 1.1.0"></a>
+  <img src="https://img.shields.io/badge/platform-%E6%A1%8C%E6%A9%9F%20%7C%20%E6%89%8B%E6%A9%9F%E7%80%8F%E8%A6%BD%E5%99%A8-lightgrey" alt="platform 桌機 | 手機瀏覽器">
+  <img src="https://img.shields.io/badge/Node.js-22%20%7C%2024-339933" alt="Node.js 22 | 24">
+  <a href="test"><img src="https://img.shields.io/badge/tests-80%20passing-brightgreen" alt="tests 80 passing"></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/lang-English-green" alt="lang English"></a>
 </p>
 
 <p align="center"><img src="docs/screenshots/01-arcade.webp" width="42%" alt="河畔夜祭首頁，輸入暱稱並滑動選擇四款遊戲"> &nbsp; <img src="docs/screenshots/06-mobile-arcade.webp" width="42%" alt="主持人等候室，顯示入場票券和三位玩家"></p>
