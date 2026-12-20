@@ -7,22 +7,46 @@
   {tag:'04 · 配方挑戰',title:'造物接力',desc:'用同樣材料，在三步內造出指定的怪東西。可以單人，也能兩隊接力。',href:'/party/craft-relay'}
  ];
  const q=id=>document.getElementById(id),deck=q('arcade-deck');
- const cards=[...deck.querySelectorAll('[data-card]')],dots=[...q('arcade-dots').children];
+ const cards=[...deck.querySelectorAll('[data-card]')];
  let active=0,down=null,skipUntil=0;
+ let initialized=false;
+ function showArt(index){
+   const current=q('landscape');
+   const next=new Image();
+   next.alt='';
+   next.src='/arcade-art/sky-0'+(index+1)+'.webp';
+   const scene=current.parentElement;
+   const thumbnail=cards[index].querySelector('img').src;
+   if(!current.src)scene.style.backgroundImage='url("'+thumbnail+'")';
+   next.decode().then(()=>{
+     if(active!==index||!current.isConnected)return;
+     if(current.src)scene.style.backgroundImage='url("'+current.src+'")';
+     next.id='landscape';
+     q('landscape').replaceWith(next);
+   }).catch(()=>{
+     if(active!==index)return;
+     scene.style.backgroundImage='url("'+thumbnail+'")';
+     current.removeAttribute('src');
+     current.hidden=true;
+   });
+ }
  function select(value){
    active=(value+games.length)%games.length;
    sessionStorage.setItem("festival-card",String(active));
    for(const [i,card] of cards.entries()){
-     const d=(i-active+games.length)%games.length;
-     card.dataset.offset=String(d===3?-1:d);
      card.setAttribute('aria-pressed',String(i===active));
-     dots[i].setAttribute('aria-pressed',String(i===active));
    }
+   showArt(active);
+   if(initialized){
+     gameSound([[69,76,81,86][active]]);
+     gameStage.enter(document.querySelector('.selection'));
+   }
+   initialized=true;
    const g=games[active];
    q('arcade-tag').textContent=g.tag;q('arcade-title').textContent=g.title;q('arcade-description').textContent=g.desc;
    q('arcade-count').textContent='0'+(active+1)+' / 04';q('arcade-start').href=g.href;
  }
- for(const [i,c] of [...cards,...dots].entries())c.onclick=()=>{if(Date.now()>=skipUntil)select(i%games.length);};
+ for(const [i,c] of cards.entries())c.onclick=()=>{if(Date.now()>=skipUntil)select(i);};
  q('arcade-prev').onclick=()=>select(active-1);q('arcade-next').onclick=()=>select(active+1);
  deck.onkeydown=e=>{
    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
@@ -35,14 +59,17 @@
    if(Math.abs(x)>=34&&Math.abs(x)>Math.abs(y)*1.25){skipUntil=Date.now()+350;select(active+(x<0?1:-1));}
  });
  document.addEventListener('pointercancel',()=>{down=null;});
- select(Number(sessionStorage.getItem('festival-card'))||0);
+ const saved=Number(sessionStorage.getItem('festival-card'));
+ select(games[saved]?saved:0);
  const params=new URLSearchParams(location.search);
  const join=params.get('join')?.toUpperCase(),code=join||params.get('host');
  let me=code?JSON.parse(sessionStorage.getItem('festival:'+code)||'null'):null;
  let leaving=false,starting=false,polling=false;
  const notice=message=>q('notice').textContent=message;
  const role=host=>{
-   q('role').textContent=host?'主持人':'玩家';
+   document.querySelector('.selection').hidden=!host;
+   document.querySelector('.guest-title').hidden=host;
+   q('guest-title').textContent=me?'房間 '+me.code:'加入 '+join;
    q('picker').hidden=q('arcade-start').hidden=!host;
    q('start').hidden=!host||!me;
    q('bots').hidden=!host||!me;
@@ -50,9 +77,9 @@
  if(join){
    role(false);
    q('name-label').textContent='加入 '+join+' · 玩家暱稱';
-   q('nickname').placeholder='輸入房內暱稱';
    q('nickname').required=true;
    q('create').textContent='加入房間';
+   q('nickname').placeholder='輸入房內暱稱';
  }
  async function api(action,data={}){
    const path=action?'/'+encodeURIComponent(me?.code||code)+'/'+action:'';
@@ -72,6 +99,7 @@
      location.replace((clash?'/prompt-clash':'/party/'+s.game)+'?room='+s.code);
      return;
    }
+   if(q('waiting').hidden)gameStage.transition(s.code,q('waiting'),'join');
    role(s.host);
    q('entry').hidden=true;q('waiting').hidden=false;
    q('number').textContent='● '+s.players.length+' 人已加入';
@@ -106,6 +134,8 @@
    catch(e){
      if([403,404].includes(e.status)){
        sessionStorage.removeItem('festival:'+me.code);me=null;
+       role(!join);
+       q('qr').removeAttribute('src');delete q('qr').dataset.loading;
        q('entry').hidden=false;q('invite').hidden=q('waiting').hidden=q('start').hidden=true;
        notice(e.message);
      }else notice('連線中斷，正在重新連線…');
@@ -133,6 +163,7 @@
  q('start').onclick=async()=>{
    if(starting||leaving)return;
    starting=q('start').disabled=true;
+   gameSound('start');
    try{render(await api('start',{game:games[active].href.split('/').pop()}))}
    catch(e){notice(e.message);starting=q('start').disabled=false}
  };

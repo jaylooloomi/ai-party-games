@@ -22,6 +22,7 @@ test('three blind rounds, fixed scoring, tie, anonymous provider input',async()=
   const x=setup();
   for(let round=1;round<=3;round++){
     assert.equal(x.dv().round,round);
+    assert.equal(x.dv().summary,undefined);
     assert.equal(x.dv().canAdvance,false);
     x.plans();
     assert.ok(!JSON.stringify(x.dv()).includes('兩張白色卡片'));
@@ -44,6 +45,7 @@ test('three blind rounds, fixed scoring, tie, anonymous provider input',async()=
   const final=x.dv();
   assert.equal(final.finished,true);
   assert.deepEqual(final.cards.map(x=>x.body),['3 分','3 分']);
+  assert.deepEqual(final.summary.ranking,players.map(p=>({name:p.name,score:3})));
   assert.ok(final.cards.every(x=>x.title.startsWith('🏆')));
   assert.ok(x.calls.every(([,p])=>!JSON.stringify(p).includes('一號')&&!JSON.stringify(p).includes('authorId')));
 });
@@ -149,6 +151,7 @@ test('solo offline: two authored options and an explicit question in all three r
   assert.equal(calls,3);
   assert.equal(x.view().finished,true);
   assert.equal(x.d.roundCount,0);
+  assert.deepEqual(x.view().summary,{solo:true,ranking:[]});
   assert.equal(x.d.scores.get('solo-1'),0);
   assert.match(x.view().detail,/2\/3/);
 });

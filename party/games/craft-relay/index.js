@@ -55,12 +55,12 @@ function view(g,{playerId,players}){
   if(g.solo){
    const t=g.teams[0], points=t.solved===null?0:MAX+1-t.solved;
    const detail=t.solved===null?'單人練習：三步內未達標，0 分。':'單人練習：第 '+t.solved+' 步達標，'+points+' 分。';
-   return {phase:g.phase,heading,detail,finished:true,cards:[{title:'你的配方歷程',body:t.moves.map((m,i)=>(i+1)+'. '+m).join('；')}]};
+   return {phase:g.phase,heading,detail,finished:true,summary:{solo:true,points},cards:[{title:'你的配方歷程',body:t.moves.map((m,i)=>(i+1)+'. '+m).join('；')}]};
   }
   const best=Math.min(...g.teams.map(t=>t.solved??Infinity));
   const winners=g.teams.filter(t=>t.solved===best).map(t=>t.label);
   const detail=!winners.length?'沒有隊伍在三步內達標。':winners.length===2?'兩隊同一步達標，並列勝出。':winners[0]+'在第 '+best+' 步達標，獲勝。';
-  return {phase:g.phase,heading,detail,finished:true,cards:g.teams.map(t=>({title:t.label,body:(t.solved!==null?'第 '+t.solved+' 步達標':'未完成')+'｜'+t.moves.map((m,i)=>(i+1)+'. '+m).join('；')}))};
+  return {phase:g.phase,heading,detail,finished:true,summary:{winners},cards:g.teams.map(t=>({title:t.label,body:(t.solved!==null?'第 '+t.solved+' 步達標':'未完成')+'｜'+t.moves.map((m,i)=>(i+1)+'. '+m).join('；')}))};
  }
  const allowed=!!mine&&mine.solved===null&&!mine.choice&&member(mine,g.round)===playerId;
  const opts=mine?.inventory.map(v=>({value:v,label:v}))??[];

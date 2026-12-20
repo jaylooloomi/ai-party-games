@@ -150,7 +150,7 @@ function view(data,{players,playerId}){
   const card=(title,body,image)=>({...{title,body},...(image?{image}:{})});
   const progress='第 '+round+'／'+TOTAL+' 輪｜累積 '+score+' 分';
   if(phase==='lobby')return {...info,heading:title,detail:'單人猜預先編好的圖像線索；多人同隊挑戰 AI。每局 3 輪。'};
-  if(phase==='finished')return {...info,heading:'三輪挑戰結束',detail:(data.solo?'你':'全隊')+'累積 '+score+' 分（'+scored+'／'+TOTAL+' 輪計分）',
+  if(phase==='finished')return {...info,summary:{score,scored,solo:data.solo},heading:'三輪挑戰結束',detail:(data.solo?'你':'全隊')+'累積 '+score+' 分（'+scored+'／'+TOTAL+' 輪計分）',
     cards:data.history.map(r=>card('第 '+r.round+' 輪｜'+r.target,r.points===null?'未計分':r.points+' 分')),finished:true};
   const artist=playerId===current.artistId;
   if(phase==='drawing')return {...info,heading:artist?'只有你看得到這題：'+current.target:'等待畫手 '+name(current.artistId),

@@ -84,7 +84,7 @@ async function advanceIfPossible(host){
   for(let i=0;i<n;i++){
     const b=buttons.nth(i);
     const text=(await b.textContent())||'';
-    if(/回遊戲館/.test(text))continue;
+    if(/回遊戲館|All games/.test(text))continue;
     await b.click();
     return true;
   }
@@ -92,7 +92,7 @@ async function advanceIfPossible(host){
 }
 
 async function finished(host){
-  return (await host.locator('#controls button',{hasText:'回遊戲館'}).count())>0;
+  return (await host.locator('#controls button',{hasText:/回遊戲館|All games/}).count())>0;
 }
 
 // Drive a game to its finish screen. Each loop: let any player with an open form submit,
@@ -291,4 +291,5 @@ async function main(){
   process.exitCode=failed.length?1:0;
 }
 
-main().catch(e=>{console.error(e);process.exitCode=1;});
+module.exports={playToEnd};
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});

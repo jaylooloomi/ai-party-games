@@ -7,7 +7,8 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node party-e2e.js"
+    "test": "node party-e2e.js",
+    "test:rwd": "node responsive.js"
   },
   "devDependencies": {
     "playwright-core": "1.66.1"

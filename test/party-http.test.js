@@ -23,6 +23,17 @@ test('gallery links all four; legacy rooted invite and entry remain available',a
  for(const href of ['/prompt-clash','/party/only-teammates','/party/disaster-press','/party/craft-relay']){
   assert.ok(root.includes('href="'+href+'"'));assert.equal((await fetch(base+href)).status,200);
  }
+ for(const id of ['01','02','03','04']){
+  for(const suffix of ['','-sm']){
+   const art=await fetch(base+'/arcade-art/sky-'+id+suffix+'.webp');
+   assert.equal(art.headers.get('content-type'),'image/webp');
+   assert.equal(Buffer.from(await art.arrayBuffer()).toString('ascii',8,12),'WEBP');
+  }
+ }
+ assert.equal((await fetch(base+'/arcade-art/sky-05.webp')).status,404);
+ const partyPage=await (await fetch(base+'/party/craft-relay')).text();
+ assert.match(partyPage,/<ol id="support-log">/);
+ assert.doesNotMatch(partyPage,/<details|<summary/);
  assert.match(await (await fetch(base+'/?room=ABCDE')).text(),/id="app"/);
  assert.equal((await fetch(base+'/arcade-art/01.webp')).headers.get('content-type'),'image/webp');
  assert.equal((await fetch(base+'/prompt-clash-assets/taipei-after-rain.jpg')).headers.get('content-type'),'image/jpeg');

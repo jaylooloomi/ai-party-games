@@ -1,6 +1,7 @@
 'use strict';
 const q=id=>document.getElementById(id);
 const slug=location.pathname.split('/').filter(Boolean)[1];
+document.body.dataset.game=slug;
 const names={'only-teammates':'只有隊友懂','disaster-press':'AI 災難記者會','craft-relay':'造物接力'};
 const key='prompt-clash-party:'+slug;
 const invite=new URLSearchParams(location.search).get('room');
@@ -69,6 +70,33 @@ async function action(kind,input){
   catch(e){q('problem').textContent=e.message;}
   finally{lock=false;render();}
 }
+// Keep names embedded in translated instructions intact, even when they contain a UI term.
+function protectName(element,prefix,suffix=''){
+  const text=element.textContent;
+  const player=state.players.find(p=>text.startsWith(prefix+p.name+suffix) &&
+    (suffix || text===prefix+p.name));
+  if(!player)return;
+  const name=node('span',player.name);
+  name.translate=false;
+  element.replaceChildren(prefix,name,text.slice(prefix.length+player.name.length));
+}
+function finalResults(summary){
+  if(slug==='only-teammates'){
+    const {solo,scored,score}=summary;
+    return {label:scored?(solo?'練習成績':'全隊成績'):'本場未計分',value:scored?score+' 分':'',won:score>0};
+  }
+  if(slug==='craft-relay'){
+    if(summary.solo)return {label:summary.points?'合成成功':'練習結束',value:summary.points+' 分',won:summary.points>0};
+    const names=summary.winners;
+    return {label:names.length>1?'並列勝出隊伍':names.length?'勝出隊伍':'挑戰結束',names,won:names.length>0};
+  }
+  const {solo,ranking}=summary;
+  if(solo)return {label:'練習結束'};
+  if(!ranking.length)return {label:'本場未計分'};
+  const top=ranking[0].score;
+  const names=ranking.filter(p=>p.score===top).map(p=>p.name);
+  return {label:names.length>1?'並列冠軍':'冠軍',names,value:top+' 分',won:true,players:true};
+}
 function render(){
   if(!state)return;
   q('entry').hidden=true;q('room').hidden=false;q('title').textContent=state.title;
@@ -86,15 +114,38 @@ function render(){
   info.append(button('複製邀請連結',async()=>{try{await navigator.clipboard.writeText(share);q('connection').textContent='邀請連結已複製';}catch{const copy=node('input');copy.readOnly=true;copy.value=share;copy.setAttribute('aria-label','可手動複製的邀請連結');info.append(copy);copy.focus();copy.select();q('connection').textContent='可長按複製網址，或請朋友輸入五碼房間代號';}}),document.createTextNode(' '),button('回首頁／離開',()=>{reset();location.href='/';}));
   const g=state.game; const locked=state.busy||lock;
   q('support-id').textContent='診斷編號 '+(state.trace||'尚未建立');
-  const eventNames={'room-created':'開房','player-joined':'玩家加入','action-ok':'操作完成','action-stale':'拒絕舊操作','action-rejected':'操作未完成','ai-start':'請求 AI','ai-ok':'AI 回覆','ai-failed':'AI 未完成','deadline':'到時收卷','deadline-error':'到時未能收卷'};
-  q('support-log').textContent=(state.log||[]).map(x=>new Date(x.at).toLocaleTimeString()+' '+(eventNames[x.event]||x.event)+' · '+x.phase+(x.action?' · '+x.action:'')+(x.operation?' · '+x.operation:'')+(x.status?' · '+x.status:'')+(typeof x.ms==='number'?' · '+x.ms+' ms':'')).join('\n');
+  const eventNames={'festival-start':'開始遊戲','room-created':'開房','player-joined':'玩家加入','action-ok':'操作完成','action-stale':'拒絕舊操作','action-rejected':'操作未完成','ai-start':'請求 AI','ai-ok':'AI 回覆','ai-failed':'AI 未完成','deadline':'到時收卷','deadline-error':'到時未能收卷'};
+  const activities={start:'開始遊戲',submit:'送出',advance:'收卷／下一步',secretGuess:'AI 猜題',disasterPlan:'AI 提案',disasterOutcomes:'AI 預測結果'};
+  q('support-log').replaceChildren(...(state.log||[]).slice().reverse().map(x=>{
+    const line=node('li');
+    const time=node('time',new Date(x.at).toTimeString().slice(0,8));
+    time.dateTime=x.at;
+    line.append(time,node('b',eventNames[x.event]||x.event));
+    if(['ai-failed','deadline-error','action-rejected'].includes(x.event))line.dataset.warning='';
+    const details=[activities[x.action||x.operation],x.status,x.ms!=null?x.ms+' ms':null].filter(Boolean);
+    if(details.length)line.append(node('small',details.join(' · ')));
+    return line;
+  }));
   q('heading').textContent=g.heading||state.title;
+  if(slug==='only-teammates')protectName(q('heading'),'等待畫手 ');
   q('detail').textContent=typeof g.detail==='string'?g.detail:'';
-  q('cards').replaceChildren(...(g.cards||[]).map(c=>{
+  const ceremony=q('ceremony');
+  const ranking=g.summary?.ranking;
+  const result=g.finished&&finalResults(g.summary);
+  if(result&&!ceremony.hasChildNodes()){
+    ceremony.append(gameStage.award(result));
+    if(ranking?.length)ceremony.append(gameStage.standings(ranking));
+  }else if(!result)ceremony.replaceChildren();
+  q('cards').replaceChildren(...(ranking?.length?[]:g.cards||[]).map(c=>{
     const el=node('article',null,'panel');
     const title=node('h3',c.title),body=node('p',c.body);
     const player=state.players.find(p=>p.name===c.title);
     if(player)title.translate=false;
+    if(slug==='craft-relay')protectName(body,'這一步由 ',' 合成。材料：');
+    if(slug==='disaster-press'&&g.phase==='reveal'){
+      const prefix=c.title.split(' · ')[0]+' · ';
+      protectName(title,prefix);
+    }
     if(slug==='only-teammates' && (player||c.image||c.title==='你的答案'))body.translate=false;
     if(slug==='disaster-press')body.dataset.plan='true';
     el.append(title,body);
@@ -118,10 +169,13 @@ function render(){
   if(state.busy)controls.append(node('p','處理中…'));
   if(!state.aiReady&&slug!=='craft-relay')controls.append(node('p','目前未連接 AI，請看遊戲內的練習或不計分提示。'));
   if(g.finished){controls.append(button('回遊戲館',()=>{reset();location.href='/';}));}
+  const cue=result?(result.won?'win':'finish'):g.phase==='reveal'?'reveal':g.phase==='lobby'?'join':'start';
+  gameStage.transition([state.code,g.round,g.phase].join('/'),q('content'),cue);
 }
 q('game-form').onsubmit=e=>{
   e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));
   for(const [name,item] of drawings){if(!item.dirty){q('problem').textContent='先畫一點線索再送出';return;}data[name]=item.canvas.toDataURL('image/png');}
+  gameSound('submit');
   action('submit',data);
 };
 q('entry-form').onsubmit=async e=>{

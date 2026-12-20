@@ -13,9 +13,13 @@ Select **English** or **繁體中文** at the top of the lobby or any game. Each
   <a href="README.zh-TW.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-green" alt="lang 繁體中文"></a>
 </p>
 
-<p align="center"><img src="docs/screenshots/01-arcade.webp" width="42%" alt="Riverside festival home screen with nickname entry and four game cards"> &nbsp; <img src="docs/screenshots/06-mobile-arcade.webp" width="42%" alt="Host lobby with a QR ticket and three players"></p>
+<p align="center"><img src="docs/screenshots/skybound-lobby.webp" width="100%" alt="Sky islands lobby with four illustrated game cards"></p>
 
-<p align="center">Create a room, then invite friends with the QR ticket. The room shown here has expired.</p>
+Pick a game in the sky islands lobby, enter a nickname and choose **Create room**. Friends can scan the QR code in the waiting room. Host from a LAN address that phones can reach, such as `http://192.168.1.20:3000`, substituting your computer’s IP. The demo room below has closed.
+
+Use the speaker in the upper right to switch **Music** and **Sound effects** on separately. Both start muted. Your browser saves the settings and may require a tap to resume playback after navigation. Enable reduced motion on your device to turn off particles, transitions and confetti.
+
+<p align="center"><img src="docs/screenshots/skybound-mobile.webp" width="23%" alt="Phone lobby"> &nbsp; <img src="docs/screenshots/skybound-waiting.webp" width="74%" alt="Host waiting room with three players and QR code"></p>
 
 ## Use cases
 
@@ -25,13 +29,15 @@ AI Party Games is a Node.js server that hosts short party games in a browser. Th
 - **Prompt-writing exercises.** Image Duel asks players to describe a fixed reference image. Scoring checks ten visible features in the text, so the feedback is about the words.
 - **Discussion-led sessions.** AI Disaster Press Conference asks players to pitch a response and spot a planted draft. It runs without a model.
 
-<p align="center"><img src="docs/screenshots/02-prompt-clash.webp" width="900" alt="Image Duel screen from a local build, showing the game title, room code, and round timer."></p>
+## Games and results
 
-<p align="center"><img src="docs/screenshots/03-only-teammates.webp" width="900" alt="Only Teammates Know room screen from a local build, showing the game title, room code, and host player chip."></p>
+Image Duel ranks players by total points and honors tied winners. Only Teammates Know shows a shared score. AI Disaster Press lists standings for scored games. Craft Relay compares how many steps each team took to finish. The event timeline stays open below each game.
 
-<p align="center"><img src="docs/screenshots/04-disaster-press.webp" width="900" alt="AI Disaster Press Conference room screen from a local build, showing the game title, room code, and host player chip."></p>
+<p align="center"><img src="docs/screenshots/skybound-victory.webp" width="74%" alt="Image Duel trophy and leaderboard"> &nbsp; <img src="docs/screenshots/skybound-podium.webp" width="23%" alt="Final standings on a phone"></p>
 
-<p align="center"><img src="docs/screenshots/05-craft-relay.webp" width="900" alt="Craft Relay room screen from a local build, showing the game title, room code, and host player chip."></p>
+<p align="center"><img src="docs/screenshots/skybound-teammates.webp" width="32%" alt="Only Teammates Know"> <img src="docs/screenshots/skybound-press.webp" width="32%" alt="AI Disaster Press"> <img src="docs/screenshots/skybound-craft.webp" width="32%" alt="Craft Relay"></p>
+
+[Landscape phone layout](docs/screenshots/skybound-landscape.webp) · [Artwork and image prompts](docs/skybound-art.md)
 
 ## Install
 
@@ -67,6 +73,7 @@ Only results that are recorded in this repository are listed here.
 
 - **Automated tests.** `npm test` passed 80 of 80 tests locally on 2026-12-20. The suite does not call a live image provider.
 - **Phone-sized browser run.** `tools/party-e2e` drives two 390 px phone browsers through all three new games to completion. It records 82 checks that pass, run twice ([docs/party-gallery/README.md](docs/party-gallery/README.md)).
+- **Responsive layouts.** All four games passed 232 layout checks per engine in Chromium and WebKit across 11 viewport sizes. See [how to run the checks](tools/party-e2e/README.md).
 - **Local image generation timing.** A single Antigravity image took 49 seconds in one local run. Two images in a two-player round both finished within 37 seconds in another run ([docs/festival-host.md](docs/festival-host.md)).
 
 Not yet verified: a full game round with real image generation for every player, a real AI model in the party games, real-device touch testing beyond the emulated phone sizes, and real network interruptions. See [Limitations](#limitations).
@@ -83,8 +90,6 @@ Not yet verified: a full game round with real image generation for every player,
 2. Players join from their phones with a nickname. Each player receives a token that is stored in the tab's `sessionStorage`, so a refresh keeps their seat.
 3. The host chooses a game. The server holds the game state and sends each client only the view that client is allowed to see.
 4. Image Duel scores the submitted prompt against the features for the current reference. Other games use their own rules; each has a page under `docs/party-gallery/`.
-
-Demo GIF: not yet recorded. A short clip of one Image Duel round would fit here.
 
 ## Works well with
 
