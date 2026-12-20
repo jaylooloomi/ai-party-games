@@ -99,6 +99,9 @@ canvas {display:block;width:min(100%,360px);height:auto;background:white;border-
 .home-grid button {margin-top:auto}
 .hint {color:var(--muted);font-size:.92rem}
 .top {margin:14px 0}
+.image-quota {display:flex;align-items:center;flex-wrap:wrap;gap:5px 18px;margin:10px 0 14px;padding:9px 13px;background:#071b33e8;border-left:2px solid var(--accent);font-size:14px;font-variant-numeric:tabular-nums}
+.image-quota b {color:var(--accent)}
+.image-quota span {color:#ffdbc1}
 .round-label {font-weight:700}
 .row>* {flex:1 1 150px}
 .code,.timer,.champion {font-weight:900;text-align:center;color:var(--accent)}

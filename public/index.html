@@ -94,6 +94,8 @@ function resultCard(r,labelsEn={}){
   const artwork=r.imageUrl?image(r.imageUrl,'生成圖'):r.imageStatus==='failed'
     ?'<div class="image-error">'+(r.imageFailure==='provider-no-features'?'未命中畫面特徵，略過生圖':
       r.imageFailure==='server-restart'?'伺服器重啟，改用文字計分':
+      r.imageFailure==='provider-daily-limit'?'本機生圖已達上限，文字照常計分':
+      r.imageFailure==='provider-quota-storage'?'無法更新生圖紀錄，文字照常計分':
       r.imageFailure==='provider-quota'?'Antigravity 生圖額度暫時用完，文字照常計分':'生圖失敗或未啟用，文字照常計分')+'</div>':r.imageStatus==='no-image'?'<div class="image-error">電腦玩家不生圖，文字照常計分</div>':'';
   return '<article class="work '+(r.winner?'winner':'')+'">'+artwork+
     '<div class="body"><b>'+(r.winner?'👑 ':'')+'<span translate="no">'+esc(r.name)+'</span>'+' · '+score+
@@ -101,6 +103,27 @@ function resultCard(r,labelsEn={}){
 }
 function leaderboard(){
   return gameStage.standings(state.players,true);
+}
+function quotaHtml(q){
+  if(!q)return '';
+  const info=[];
+  if(Number.isSafeInteger(q.used)){
+    const count=q.used+(q.limit===null?'':' / '+q.limit);
+    info.push('<b data-en="Local image attempts today · '+count+'">本機今日生圖嘗試 · '+count+'</b>');
+  }
+  const reason={'provider-daily-limit':q.retryAt?'已達本機每日上限':'本機已暫停生圖','provider-quota':'Antigravity 生圖額度已用完',
+    'provider-quota-storage':'無法更新生圖紀錄'}[q.reason];
+  if(reason){
+    info.push('<span>'+reason+'</span>');
+    if(q.retryAt){
+      const d=new Date(q.retryAt);
+      const two=n=>String(n).padStart(2,'0');
+      const when=d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+' '+
+        [d.getHours(),d.getMinutes(),d.getSeconds()].map(two).join(':');
+      info.push('<span data-en="Next attempt from '+when+'">最快可再試 '+when+'</span>');
+    }
+  }
+  return info.length?'<div class="image-quota" role="status">'+info.join('')+'</div>':'';
 }
 function render(){
   clearInterval(tick);
@@ -122,12 +145,12 @@ function render(){
       :({pending:['wait','🎨 生成中'],ready:['done','✅ 完成'],failed:['fail','⚠️ 生圖失敗'],'no-image':['skip','🤖 不生圖']}[p.imageStatus]||['skip','— 未投稿']);
     return '<li class="'+s[0]+'"><span>'+'<span translate="no">'+esc(p.name)+'</span>'+(p.id===me.playerId?'（你）':'')+'</span><span>'+s[1]+'</span></li>';
   }).join('')+'</ul>';
-  let html=bar;
+  let html=bar+quotaHtml(state.imageQuota);
   if(phase==='lobby'){
     html+='<div class="card"><p class="hint" style="text-align:center">邀請好友加入遊戲</p><div class="code">'+esc(state.code)+'</div><div class="row"><button id="copy" class="ghost">複製邀請連結</button>'+(host()?'<button id="bot" class="secondary">＋ 機器人</button><button id="remove" class="ghost" '+(!state.players.some(p=>p.bot)?'disabled':'')+'>－ 機器人</button>':'')+'</div><p class="hint">'+state.roundsTotal+' 回合 · '+state.players.length+'/12 人 · 文字命中計分</p>'+playersHtml()+'<p></p>'+(host()?'<button id="start" style="width:100%" '+(state.players.length<2?'disabled':'')+'>開始遊戲</button>':'<p class="hint">等待房主開始…</p>')+'</div>';
   }else if(phase==='prompt'){
-    if(state.featureImages)html+='<p class="hint">生圖只使用命中的題庫特徵。原文會在揭曉時顯示給同房玩家。</p>';
-    html+='<div class="card">'+timer+'<div class="progress"><i style="width:'+submitted/humans.length*100+'%"></i></div><p class="hint">'+submitted+'/'+humans.length+' 位玩家已送出 · 全部送出就立刻開始生圖</p>'+statusList('prompt')+'<div class="prompt-layout"><div>'+image(state.scene.image,'原圖','target')+'</div><div><h2>重現這張圖</h2><p class="hint">'+(state.vision?'AI 將比較題目圖與作品圖。若生圖或評分失敗，全員改用文字計分。':'用中文描述看見的十項元素，同義詞不重複計分。')+'</p>'+(myPlayer()?.submitted?'<p>✓ 已送出，等待其他玩家</p>':'<label for="prompt">你的 Prompt</label><textarea id="prompt" maxlength="500" rows="6" placeholder="描述你看見的畫面…">'+esc(draft)+'</textarea><p class="hint" id="count">'+draft.length+'/500 字</p><button id="submit" style="width:100%">送出 Prompt</button>')+'</div></div></div><div class="card">'+playersHtml()+'</div>';
+    if(state.featureImages&&!state.imageQuota?.reason)html+='<p class="hint">生圖只使用命中的題庫特徵。原文會在揭曉時顯示給同房玩家。</p>';
+    html+='<div class="card">'+timer+'<div class="progress"><i style="width:'+submitted/humans.length*100+'%"></i></div><p class="hint">'+submitted+'/'+humans.length+' 位玩家已送出 · '+(state.featureImages&&!state.imageQuota?.reason?'全部送出就立刻開始生圖':'全部送出後依文字計分')+'</p>'+statusList('prompt')+'<div class="prompt-layout"><div>'+image(state.scene.image,'原圖','target')+'</div><div><h2>重現這張圖</h2><p class="hint">'+(state.vision&&state.featureImages&&!state.imageQuota?.reason?'AI 將比較題目圖與作品圖。若生圖或評分失敗，全員改用文字計分。':'用中文描述看見的十項元素，同義詞不重複計分。')+'</p>'+(myPlayer()?.submitted?'<p>✓ 已送出，等待其他玩家</p>':'<label for="prompt">你的 Prompt</label><textarea id="prompt" maxlength="500" rows="6" placeholder="描述你看見的畫面…">'+esc(draft)+'</textarea><p class="hint" id="count">'+draft.length+'/500 字</p><button id="submit" style="width:100%">送出 Prompt</button>')+'</div></div></div><div class="card">'+playersHtml()+'</div>';
   }else if(phase==='generating'){
     const g=state.generation;
     html+='<div class="card">'+timer+'<h2>'+(state.diagnostics.at(-1)?.event==='judge-start'?'AI 評分中':'正在生成作品')+'</h2><p class="hint">'+g.done+' / '+g.total+' 已處理 · 稍後公布結果</p><div class="progress"><i style="width:'+g.done/Math.max(1,g.total)*100+'%"></i></div>'+statusList('generating')+image(state.scene.image,'原圖','target')+'</div>';
@@ -139,6 +162,7 @@ function render(){
     const names={'judge-start':'AI 評分中','vision-scored':'AI 評分完成','judge-failed':'AI 評分失敗','prompt-open':'開始投稿','image-start':'開始生圖','image-complete':'生圖完成','prompt-scored':'文字計分完成','no-submissions':'無有效投稿'};
     names['server-restart']='伺服器重啟，改用文字計分';
     const reasons={'provider-no-features':'未命中畫面特徵，略過生圖','provider-unavailable':'生圖服務未啟用或無法使用','provider-quota':'生圖額度已用完',
+      'provider-daily-limit':'已達本機每日上限','provider-quota-storage':'無法更新生圖紀錄',
       'generation-timeout':'生圖逾時','provider-network':'生圖連線失敗'};
     const lines=state.diagnostics.slice().reverse().map(d=>{
       const timestamp=esc(new Date(d.at).toTimeString().slice(0,8));

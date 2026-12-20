@@ -6,6 +6,7 @@ node_modules
 test
 .room-state
 .scene-cache
+.agy-quota
 logs
 live.pid
 dist

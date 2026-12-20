@@ -9,6 +9,7 @@
   "scripts": {
     "build:pages": "node tools/pages/build.js",
     "check:agy": "node tools/check-agy.js",
+    "quota": "node tools/quota.js",
     "start": "node server.js",
     "test": "node --test"
   },

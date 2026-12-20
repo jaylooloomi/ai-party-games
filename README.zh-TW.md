@@ -70,7 +70,7 @@ npm.cmd run check:agy
 
 檢查會確認 CLI、必要參數和登入狀態，不會生圖。若找不到 `agy`，重開終端機或用 `& "$env:LOCALAPPDATA\agy\bin\agy.exe" login`。帳號還需要有圖片生成權限和足夠額度。這個整合使用已登入的 CLI，不讀取專案內的 API 金鑰。
 
-3. **開啟生圖會使用額度。** 第一次啟動可能先生成五張缺少的題圖，後續沿用快取。真人投稿命中題庫特徵才會嘗試生圖。伺服器只把固定特徵送給 CLI，玩家原文仍會在同房揭曉。只在可信任的區網使用。請按需求擇一啟動。
+3. **預設啟動不會生成題圖。** 伺服器優先使用快取，缺圖時使用內建照片。真人投稿命中題庫特徵才會嘗試生圖。伺服器只把固定特徵送給 CLI，玩家原文仍會在同房揭曉。只在可信任的區網使用。請按需求擇一啟動。
 
 ```powershell
 # 背景執行，3100 埠，含 Antigravity。重跑會重啟本專案的 live
@@ -90,6 +90,20 @@ powershell.exe -NoProfile -File .\tools\start-live.ps1 -Stop
 ```
 
 若偏好前景執行，可在同一個 PowerShell 設 `$env:PC_IMAGE_PROVIDER = 'agy'` 後執行 `npm.cmd start`（預設 3000 埠）。按 Ctrl+C 停止，再用 `Remove-Item Env:PC_IMAGE_PROVIDER` 取消設定。遊戲生圖失敗會改用文字計分。其他遊戲的即時 AI 與看圖評分需另行設定。詳見[開房與額度說明](docs/festival-host.md)。
+
+### 生圖額度管理
+
+在專案根目錄執行 `npm.cmd run quota` 查看今天的生圖嘗試次數、上限和暫停狀態。這是本機計數，不會查詢或消耗 Antigravity 帳號額度。預設不額外設限。
+
+| 操作 | 指令 |
+| --- | --- |
+| 設定每日上限，例如 10 次 | `npm.cmd run quota -- --limit 10` |
+| 暫停新的生圖請求 | `npm.cmd run quota -- --limit 0` |
+| 取消本機上限，保留當天計數 | `npm.cmd run quota -- --unlimited` |
+
+所有房間共用上限，修改後從下一次呼叫起生效，已開始的請求會繼續。每次準備呼叫 CLI 時先計一次，失敗也計入。電腦玩家、未命中特徵、使用快取及在排隊中取消的請求不計。每日按主機時間午夜歸零。供應商回報額度不足時會另外暫停，直到回報的重試時間，未提供時間時先等一小時。期間遊戲照常用文字計分。
+
+用量、設定和暫停時間保存在 `.agy-quota/usage.json`，重啟後保留。可用 `PC_AGY_QUOTA_DIR` 指定目錄，管理指令與伺服器要用同一路徑。只想補齊缺少的題圖時，在啟動腳本加上 `-WarmScenes`，或在前景伺服器啟動前設 `PC_AGY_WARM_SCENES=1`。**補圖與玩家生圖共用上限，最多會消耗五次呼叫。**
 
 ### 重啟後繼續遊戲
 
@@ -115,7 +129,7 @@ powershell.exe -NoProfile -File .\tools\start-live.ps1 -Stop
 
 以下只列出本倉庫有記錄的結果。
 
-- **自動化測試。** 2026-12-20 本機執行 `npm test`，88 項全數通過，包含跨程序重啟與生圖參數檢查。測試使用模擬生圖服務。
+- **自動化測試。** 2026-12-20 本機執行 `npm test`，95 項全數通過，包含跨程序重啟、生圖參數、每日上限與額度暫停時間檢查。測試使用模擬生圖服務。
 - **手機尺寸瀏覽器測試。** `tools/party-e2e` 用兩個 390 px 手機瀏覽器，把三款新遊戲各玩到結束；記錄為 82 項檢查全數通過，連跑兩次（見 [docs/party-gallery/README.md](docs/party-gallery/README.md)）。
 - **跨裝置排版。** 四款遊戲在 Chromium 與 WebKit 各完成 232 次版面檢查，涵蓋 11 種螢幕尺寸。參見[重跑方式](tools/party-e2e/README.md)。
 - **本機生圖時間。** 單張 Antigravity 生圖在一次本機實測中用了 49 秒；另一次雙人局中，兩張圖都在 37 秒內完成（見 [docs/festival-host.md](docs/festival-host.md)）。

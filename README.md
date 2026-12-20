@@ -70,7 +70,7 @@ npm.cmd run check:agy
 
 The check verifies the executable, required flags and login without generating an image. If PowerShell cannot find `agy`, reopen it or run `& "$env:LOCALAPPDATA\agy\bin\agy.exe" login`. The account still needs image access and quota. This integration uses the CLI session, without a project API key.
 
-3. **Image generation uses quota.** The first launch can generate up to five missing reference pictures before anyone plays. Later launches reuse cached pictures. Player images use only matched features from a fixed vocabulary. Players see the original text at reveal. Use a trusted LAN. Choose one launch mode.
+3. **Startup does not generate reference images by default.** The server uses cached images or bundled photos. Player images use only matched features from a fixed vocabulary. Players see the original text at reveal. Use a trusted LAN. Choose one launch mode.
 
 ```powershell
 # Start or restart the background server on port 3100 with Antigravity
@@ -90,6 +90,20 @@ powershell.exe -NoProfile -File .\tools\start-live.ps1 -Stop
 ```
 
 For foreground use, set `$env:PC_IMAGE_PROVIDER = 'agy'` and run `npm.cmd start` in the same PowerShell window (port 3000 by default). Stop with Ctrl+C and unset with `Remove-Item Env:PC_IMAGE_PROVIDER`. Image failures fall back to prompt scoring. The other games’ AI and vision judging have separate settings.
+
+### Image generation budget
+
+Run `npm run quota` in the repository root to see today's local attempts, limit and cooldown. This command does not contact Antigravity or report the account balance. There is no additional local cap by default.
+
+| Action | Command |
+| --- | --- |
+| Set a daily limit, for example 10 attempts | `npm run quota -- --limit 10` |
+| Pause new requests | `npm run quota -- --limit 0` |
+| Remove the local cap without clearing usage | `npm run quota -- --unlimited` |
+
+All rooms share the cap. Changes apply to new calls without interrupting active ones. Each attempt counts just before the CLI runs, including failed attempts. Bots, unmatched prompts, cache hits and requests cancelled while queued do not count. Usage resets at midnight on the host. If Antigravity reports an exhausted quota, a separate cooldown lasts until the reported retry time or one hour if unspecified. Prompt scoring continues.
+
+Usage, settings and cooldowns survive restarts in `.agy-quota/usage.json`. To use a different directory, set `PC_AGY_QUOTA_DIR` for both the CLI and server. To fill missing reference images, pass `-WarmScenes` to the live script or set `PC_AGY_WARM_SCENES=1` for a foreground server. **This uses the same budget as player images and can make up to five calls.**
 
 ### Resume after a restart
 
@@ -115,7 +129,7 @@ Other useful environment variables (see `server.js` and [docs/festival-host.md](
 
 Only results that are recorded in this repository are listed here.
 
-- **Automated tests.** `npm test` passed 88 of 88 tests locally on 2026-12-20, including process restarts and CLI argument checks. Image providers were mocked.
+- **Automated tests.** `npm test` passed 95 of 95 tests locally on 2026-12-20, including process restarts, CLI argument checks, daily image limits and provider cooldowns. Image providers were mocked.
 - **Phone-sized browser run.** `tools/party-e2e` drives two 390 px phone browsers through all three new games to completion. It records 82 checks that pass, run twice ([docs/party-gallery/README.md](docs/party-gallery/README.md)).
 - **Responsive layouts.** All four games passed 232 layout checks per engine in Chromium and WebKit across 11 viewport sizes. See [how to run the checks](tools/party-e2e/README.md).
 - **Local image generation timing.** A single Antigravity image took 49 seconds in one local run. Two images in a two-player round both finished within 37 seconds in another run ([docs/festival-host.md](docs/festival-host.md)).
