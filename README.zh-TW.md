@@ -212,7 +212,7 @@ MIT 授權：可自由使用、修改與商用，只要附上作者與來源連�
 
 ---
 
-[English README](README.md) · [玩法與設計文件](docs/party-gallery/README.md) · [舊版單款遊戲](https://github.com/jaylooloomi/ai-party-games/tree/108f3f64e4e5b1edb09fdfd40f4c8c507dd5ae06)
+[玩法與設計文件](docs/party-gallery/README.md) · [舊版單款遊戲](https://github.com/jaylooloomi/ai-party-games/tree/108f3f64e4e5b1edb09fdfd40f4c8c507dd5ae06)
 
 ### 選用 AI 看圖評分
 
