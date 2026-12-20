@@ -212,7 +212,7 @@ See [LICENSE](LICENSE). Author: jaylooloomi · Repo: https://github.com/jayloolo
 
 ---
 
-[繁體中文 README](README.zh-TW.md) · [Game design notes](docs/party-gallery/README.md) · [Previous single-game version](https://github.com/jaylooloomi/ai-party-games/tree/108f3f64e4e5b1edb09fdfd40f4c8c507dd5ae06)
+[Game design notes](docs/party-gallery/README.md) · [Previous single-game version](https://github.com/jaylooloomi/ai-party-games/tree/108f3f64e4e5b1edb09fdfd40f4c8c507dd5ae06)
 
 ### Optional image scoring
 
