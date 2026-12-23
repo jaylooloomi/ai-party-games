@@ -13,15 +13,19 @@ Select **English** or **繁體中文** at the top of the lobby or any game. Each
   <a href="README.zh-TW.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-green" alt="lang 繁體中文"></a>
 </p>
 
-<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><b>Explore the interactive lobby</b></a> · <a href="#install">Host a game</a></p>
+<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><b>Explore the interactive lobby</b></a> · <a href="docs/media/ai-party-games-intro.mp4"><b>Watch intro video (HD + music)</b></a> · <a href="#install">Host a game</a></p>
 
-<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><img src="docs/screenshots/skybound-lobby.webp" width="100%" alt="Explore the sky islands lobby with four illustrated game cards"></a></p>
+<p align="center"><a href="docs/media/ai-party-games-intro.mp4"><img src="docs/media/ai-party-games-demo.gif" width="100%" alt="AI Party Games animated overview showing the four Skybound games, QR room join, multiplayer rounds and trophy podium"></a></p>
+
+<p align="center"><sub>Click the preview above or open <a href="docs/media/ai-party-games-intro.mp4"><b>docs/media/ai-party-games-intro.mp4</b></a> for the full 1280×720 intro video with the original 6/8 Skybound soundtrack.</sub></p>
+
+<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><img src="docs/screenshots/en/skybound-lobby.webp" width="100%" alt="Explore the sky islands lobby with four illustrated game cards"></a></p>
 
 Pick a game in the sky islands lobby, enter a nickname and choose **Create room**. Friends can scan the QR code in the waiting room. Host from a LAN address that phones can reach, such as `http://192.168.1.20:3000`, substituting your computer’s IP. The demo room below has closed.
 
 Use the speaker in the upper right to switch **Music** and **Sound effects** on separately. Both start muted. Your browser saves the settings and may require a tap to resume playback after navigation. Enable reduced motion on your device to turn off particles, transitions and confetti.
 
-<p align="center"><img src="docs/screenshots/skybound-mobile.webp" width="23%" alt="Phone lobby"> &nbsp; <img src="docs/screenshots/skybound-waiting.webp" width="74%" alt="Host waiting room with three players and QR code"></p>
+<p align="center"><img src="docs/screenshots/en/skybound-mobile.webp" width="23.5%" alt="Phone lobby"> &nbsp; <img src="docs/screenshots/en/skybound-waiting.webp" width="73.5%" alt="Host waiting room with three players and QR code"></p>
 
 ## Use cases
 
@@ -35,11 +39,13 @@ AI Party Games is a Node.js server that hosts short party games in a browser. Th
 
 Image Duel ranks players by total points and honors tied winners. Only Teammates Know shows a shared score. AI Disaster Press lists standings for scored games. Craft Relay compares how many steps each team took to finish. The event timeline stays open below each game.
 
-<p align="center"><img src="docs/screenshots/skybound-victory.webp" width="74%" alt="Image Duel trophy and leaderboard"> &nbsp; <img src="docs/screenshots/skybound-podium.webp" width="23%" alt="Final standings on a phone"></p>
+<p align="center"><img src="docs/screenshots/en/skybound-victory.webp" width="73.5%" alt="Image Duel trophy and full leaderboard"> &nbsp; <img src="docs/screenshots/en/skybound-podium.webp" width="23.5%" alt="Final standings on a phone"></p>
 
-<p align="center"><img src="docs/screenshots/skybound-teammates.webp" width="32%" alt="Only Teammates Know"> <img src="docs/screenshots/skybound-press.webp" width="32%" alt="AI Disaster Press"> <img src="docs/screenshots/skybound-craft.webp" width="32%" alt="Craft Relay"></p>
+<p align="center"><img src="docs/screenshots/en/skybound-duel.webp" width="49%" alt="Image Duel live prompt round"> &nbsp; <img src="docs/screenshots/en/skybound-teammates.webp" width="49%" alt="Only Teammates Know drawing and guessing"></p>
 
-[Landscape phone layout](docs/screenshots/skybound-landscape.webp) · [Artwork and image prompts](docs/skybound-art.md)
+<p align="center"><img src="docs/screenshots/en/skybound-press.webp" width="49%" alt="AI Disaster Press anonymous plans"> &nbsp; <img src="docs/screenshots/en/skybound-craft.webp" width="49%" alt="Craft Relay team crafting race"></p>
+
+[Landscape phone layout](docs/screenshots/en/skybound-landscape.webp) · [Artwork and image prompts](docs/skybound-art.md)
 
 ## Install
 

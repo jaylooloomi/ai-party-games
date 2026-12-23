@@ -13,7 +13,11 @@
   <a href="README.md"><img src="https://img.shields.io/badge/lang-English-green" alt="lang English"></a>
 </p>
 
-<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><b>體驗互動大廳</b></a> · <a href="#安裝">開房教學</a></p>
+<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><b>體驗互動大廳</b></a> · <a href="docs/media/ai-party-games-intro.mp4"><b>觀看介紹影片（HD 含原創配樂）</b></a> · <a href="#安裝">開房教學</a></p>
+
+<p align="center"><a href="docs/media/ai-party-games-intro.mp4"><img src="docs/media/ai-party-games-demo.gif" width="100%" alt="AI Party Games 動態介紹：浮空群島四款遊戲、手機掃碼開房、多人對戰與頒獎排行榜"></a></p>
+
+<p align="center"><sub>點擊上方動圖或開啟 <a href="docs/media/ai-party-games-intro.mp4"><b>docs/media/ai-party-games-intro.mp4</b></a> 觀看完整 1280×720 介紹影片（附原創 6/8 拍浮空群島配樂）。</sub></p>
 
 <p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><img src="docs/screenshots/skybound-lobby.webp" width="100%" alt="進入浮空群島大廳，預覽四款遊戲"></a></p>
 
@@ -21,7 +25,7 @@
 
 右上角的喇叭可分別開關**背景音樂**和**遊戲音效**。兩者預設關閉，偏好會存在這個瀏覽器。進入新頁面後，瀏覽器可能要等你點一下才允許播放。開啟系統的「減少動態效果」可停用粒子、轉場和頒獎彩帶。
 
-<p align="center"><img src="docs/screenshots/skybound-mobile.webp" width="23%" alt="手機直向大廳"> &nbsp; <img src="docs/screenshots/skybound-waiting.webp" width="74%" alt="三位玩家與等候室 QR Code"></p>
+<p align="center"><img src="docs/screenshots/skybound-mobile.webp" width="23.5%" alt="手機直向大廳"> &nbsp; <img src="docs/screenshots/skybound-waiting.webp" width="73.5%" alt="三位玩家與等候室 QR Code"></p>
 
 ## 使用情境
 
@@ -35,9 +39,11 @@ AI Party Games 是以 Node.js 架設的派對小遊戲伺服器。主持人打�
 
 生圖對決按累計分數排名，平手可並列冠軍。只有隊友懂顯示全隊成績，AI 災難記者會只在正式計分時列出排名，造物接力則比較隊伍達標的步數。每款遊戲的事件紀錄都直接顯示在頁面下方。
 
-<p align="center"><img src="docs/screenshots/skybound-victory.webp" width="74%" alt="生圖對決頒獎與排行榜"> &nbsp; <img src="docs/screenshots/skybound-podium.webp" width="23%" alt="手機版完整名次"></p>
+<p align="center"><img src="docs/screenshots/skybound-victory.webp" width="73.5%" alt="生圖對決頒獎與完整排行榜"> &nbsp; <img src="docs/screenshots/skybound-podium.webp" width="23.5%" alt="手機版完整名次"></p>
 
-<p align="center"><img src="docs/screenshots/skybound-teammates.webp" width="32%" alt="只有隊友懂"> <img src="docs/screenshots/skybound-press.webp" width="32%" alt="AI 災難記者會"> <img src="docs/screenshots/skybound-craft.webp" width="32%" alt="造物接力"></p>
+<p align="center"><img src="docs/screenshots/skybound-duel.webp" width="49%" alt="生圖對決看圖寫提示詞"> &nbsp; <img src="docs/screenshots/skybound-teammates.webp" width="49%" alt="只有隊友懂多人猜圖"></p>
+
+<p align="center"><img src="docs/screenshots/skybound-press.webp" width="49%" alt="AI 災難記者會匿名方案投票"> &nbsp; <img src="docs/screenshots/skybound-craft.webp" width="49%" alt="造物接力雙隊合成接力"></p>
 
 [手機橫向畫面](docs/screenshots/skybound-landscape.webp) · [四款主視覺與繪圖提示詞](docs/skybound-art.md)
 
