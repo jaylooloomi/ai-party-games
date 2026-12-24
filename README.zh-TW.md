@@ -13,11 +13,11 @@
   <a href="README.md"><img src="https://img.shields.io/badge/lang-English-green" alt="lang English"></a>
 </p>
 
-<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><b>體驗互動大廳</b></a> · <a href="docs/media/ai-party-games-intro.mp4"><b>觀看介紹影片（HD 含原創配樂）</b></a> · <a href="#安裝">開房教學</a></p>
+<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><b>體驗互動大廳</b></a> · <a href="https://cdn.jsdelivr.net/gh/jaylooloomi/ai-party-games@main/docs/media/ai-party-games-intro.mp4"><b>觀看介紹影片（HD 含原創配樂）</b></a> · <a href="#安裝">開房教學</a></p>
 
-<p align="center"><a href="docs/media/ai-party-games-intro.mp4"><img src="docs/media/ai-party-games-demo.gif" width="100%" alt="AI Party Games 動態介紹：浮空群島四款遊戲、手機掃碼開房、多人對戰與頒獎排行榜"></a></p>
+<p align="center"><a href="https://cdn.jsdelivr.net/gh/jaylooloomi/ai-party-games@main/docs/media/ai-party-games-intro.mp4"><img src="docs/media/ai-party-games-demo.gif" width="100%" alt="AI Party Games 動態介紹：浮空群島四款遊戲、手機掃碼開房、多人對戰與頒獎排行榜"></a></p>
 
-<p align="center"><sub>點擊上方動圖或開啟 <a href="docs/media/ai-party-games-intro.mp4"><b>docs/media/ai-party-games-intro.mp4</b></a> 觀看完整 1280×720 介紹影片（附原創 6/8 拍浮空群島配樂）。</sub></p>
+<p align="center"><sub>點擊上方動圖或開啟 <a href="https://cdn.jsdelivr.net/gh/jaylooloomi/ai-party-games@main/docs/media/ai-party-games-intro.mp4"><b>docs/media/ai-party-games-intro.mp4</b></a> 觀看完整 1280×720 介紹影片（附原創 6/8 拍浮空群島配樂）。</sub></p>
 
 <p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><img src="docs/screenshots/skybound-lobby.webp" width="100%" alt="進入浮空群島大廳，預覽四款遊戲"></a></p>
 

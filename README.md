@@ -13,11 +13,11 @@ Select **English** or **繁體中文** at the top of the lobby or any game. Each
   <a href="README.zh-TW.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-green" alt="lang 繁體中文"></a>
 </p>
 
-<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><b>Explore the interactive lobby</b></a> · <a href="docs/media/ai-party-games-intro.mp4"><b>Watch intro video (HD + music)</b></a> · <a href="#install">Host a game</a></p>
+<p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><b>Explore the interactive lobby</b></a> · <a href="https://cdn.jsdelivr.net/gh/jaylooloomi/ai-party-games@main/docs/media/ai-party-games-intro.mp4"><b>Watch intro video (HD + music)</b></a> · <a href="#install">Host a game</a></p>
 
-<p align="center"><a href="docs/media/ai-party-games-intro.mp4"><img src="docs/media/ai-party-games-demo.gif" width="100%" alt="AI Party Games animated overview showing the four Skybound games, QR room join, multiplayer rounds and trophy podium"></a></p>
+<p align="center"><a href="https://cdn.jsdelivr.net/gh/jaylooloomi/ai-party-games@main/docs/media/ai-party-games-intro.mp4"><img src="docs/media/ai-party-games-demo.gif" width="100%" alt="AI Party Games animated overview showing the four Skybound games, QR room join, multiplayer rounds and trophy podium"></a></p>
 
-<p align="center"><sub>Click the preview above or open <a href="docs/media/ai-party-games-intro.mp4"><b>docs/media/ai-party-games-intro.mp4</b></a> for the full 1280×720 intro video with the original 6/8 Skybound soundtrack.</sub></p>
+<p align="center"><sub>Click the preview above or open <a href="https://cdn.jsdelivr.net/gh/jaylooloomi/ai-party-games@main/docs/media/ai-party-games-intro.mp4"><b>docs/media/ai-party-games-intro.mp4</b></a> for the full 1280×720 intro video with the original 6/8 Skybound soundtrack.</sub></p>
 
 <p align="center"><a href="https://jaylooloomi.github.io/ai-party-games/"><img src="docs/screenshots/en/skybound-lobby.webp" width="100%" alt="Explore the sky islands lobby with four illustrated game cards"></a></p>
 
